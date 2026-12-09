@@ -25,17 +25,23 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
       refreshToken: null,
       expiresAt: null,
-      setAuth: (user, token, refreshToken, expiresAt) =>
-        set({ user, token, refreshToken: refreshToken ?? null, expiresAt: expiresAt ?? null }),
+      setAuth: (user, token, refreshToken, expiresAt) => {
+        const previousUserId = get().user?.id;
+        if (typeof window !== 'undefined' && previousUserId && previousUserId !== user.id) {
+          localStorage.removeItem('vybetix-query-cache');
+        }
+        set({ user, token, refreshToken: refreshToken ?? null, expiresAt: expiresAt ?? null });
+      },
       clearAuth: () => {
         set({ user: null, token: null, refreshToken: null, expiresAt: null });
         if (typeof window !== 'undefined') {
           localStorage.removeItem('Vybetix-auth');
+          localStorage.removeItem('vybetix-query-cache');
         }
       },
       updateUser: (updatedFields) =>
@@ -50,4 +56,3 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
-

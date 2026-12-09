@@ -17,16 +17,6 @@ function RegisterContent() {
   const redirectUrl = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
   const roleParam = searchParams.get('role');
 
-  useEffect(() => {
-    if (isAuthenticated && user) {
-      let dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/tickets';
-      if (user.role === 'admin') dest = '/admin';
-      else if (user.role === 'organizer') dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/dashboard';
-      else if (user.role === 'gate_staff') dest = '/scan';
-      window.location.href = dest;
-    }
-  }, [isAuthenticated, user, redirectUrl]);
-
   const [role, setRole] = useState<'buyer' | 'organizer'>(roleParam === 'organizer' ? 'organizer' : 'buyer');
   const [fullName, setFullName] = useState('');
   const [businessName, setBusinessName] = useState('');
@@ -37,6 +27,16 @@ function RegisterContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isAuthenticated && user && !isSubmitting) {
+      let dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/tickets';
+      if (user.role === 'admin') dest = '/admin';
+      else if (user.role === 'organizer') dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/dashboard';
+      else if (user.role === 'gate_staff') dest = '/scan';
+      window.location.href = dest;
+    }
+  }, [isAuthenticated, user, redirectUrl, isSubmitting]);
 
   useEffect(() => {
     if (roleParam === 'organizer') setRole('organizer');

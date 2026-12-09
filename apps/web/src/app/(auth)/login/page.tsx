@@ -30,11 +30,11 @@ function LoginContent() {
   const sessionExpired = searchParams.get('expired') === 'true';
 
   React.useEffect(() => {
-    if (isAuthenticated && user) {
+    if (isAuthenticated && user && !isSubmitting) {
       const dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : getRoleHome(user.role);
       window.location.href = dest;
     }
-  }, [isAuthenticated, user, redirectUrl]);
+  }, [isAuthenticated, user, redirectUrl, isSubmitting]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

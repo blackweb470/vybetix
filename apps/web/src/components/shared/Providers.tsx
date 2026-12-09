@@ -18,10 +18,10 @@ function AuthSync() {
   const { user, updateUser } = useAuthStore();
   
   useEffect(() => {
-    if (me && user && me.role !== user.role) {
+    if (me && user && me.id === user.id && me.role !== user.role) {
       updateUser({ role: me.role });
     }
-  }, [me, user?.role, updateUser]);
+  }, [me, user?.id, user?.role, updateUser]);
 
   return null;
 }
@@ -104,6 +104,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         dehydrateOptions: {
           shouldDehydrateQuery: (query) => {
             const key = String(query.queryKey?.[0] || '');
+            const isPrivateKey = ['my-tickets', 'organizer-events', 'organizer-tickets', 'me'].includes(key);
+            if (isPrivateKey) {
+              const activeUserId = useAuthStore.getState().user?.id;
+              const activeToken = useAuthStore.getState().token;
+              if (!activeToken || !activeUserId || query.queryKey?.[1] !== activeUserId) {
+                return false;
+              }
+            }
             // Persist read-heavy views so tickets, events, and dashboard open offline
             return (
               query.state.status === 'success' &&

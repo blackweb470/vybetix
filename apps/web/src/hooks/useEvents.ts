@@ -99,13 +99,14 @@ export function useUniversities() {
 
 export function useOrganizerEvents() {
   const token = useAuthStore((s) => s.token);
+  const userId = useAuthStore((s) => s.user?.id);
   return useQuery({
-    queryKey: ['organizer-events', token],
+    queryKey: ['organizer-events', userId || 'guest'],
     queryFn: async () => {
       const res = await api.get('/api/organizer/events');
       return (res.data.data || []) as EventDetail[];
     },
-    enabled: !!token,
+    enabled: !!token && !!userId,
     staleTime: 1000 * 60 * 2, // 2 minutes
     retry: 2,
   });

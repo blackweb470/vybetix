@@ -1,11 +1,21 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useAuthStore, UserProfile } from '../store/authStore';
-import { useRouter } from 'next/navigation';
+
+const PRIVATE_QUERY_KEYS = ['me', 'my-tickets', 'organizer-tickets', 'organizer-events'];
 
 export function useAuth() {
   const { user, token, clearAuth, setAuth, updateUser } = useAuthStore();
-  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const clearUserScopedCache = () => {
+    PRIVATE_QUERY_KEYS.forEach((key) => {
+      queryClient.removeQueries({ queryKey: [key] });
+    });
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('vybetix-query-cache');
+    }
+  };
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: { email: string; password: string; fullName?: string }) => {
@@ -13,6 +23,7 @@ export function useAuth() {
       return res.data.data as { user: UserProfile; token: string; refreshToken: string; expiresAt: number };
     },
     onSuccess: (data) => {
+      clearUserScopedCache();
       setAuth(data.user, data.token, data.refreshToken, data.expiresAt);
     }
   });
@@ -31,18 +42,19 @@ export function useAuth() {
     }) => {
       const res = await api.post('/api/auth/register', userData);
       // API returns { user, session } — extract token from session
-      const { user, session } = res.data.data as {
+      const { user: createdUser, session } = res.data.data as {
         user: UserProfile;
         session: { access_token: string; refresh_token?: string; expires_at?: number } | null;
       };
       return {
-        user,
+        user: createdUser,
         token: session?.access_token ?? '',
         refreshToken: session?.refresh_token,
         expiresAt: session?.expires_at,
       };
     },
     onSuccess: (data) => {
+      clearUserScopedCache();
       setAuth(data.user, data.token, data.refreshToken, data.expiresAt);
     }
   });
@@ -66,6 +78,7 @@ export function useAuth() {
         avatar_url: data.avatar_url,
         is_banned: data.is_banned
       });
+      queryClient.invalidateQueries({ queryKey: ['me'] });
     }
   });
 
@@ -77,9 +90,9 @@ export function useAuth() {
   });
 
   const resetPasswordMutation = useMutation({
-    mutationFn: async ({ password, token }: { password: string; token: string }) => {
+    mutationFn: async ({ password, token: resetToken }: { password: string; token: string }) => {
       const res = await api.post('/api/auth/update-password', { password }, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${resetToken}` }
       });
       return res.data;
     }
@@ -87,7 +100,12 @@ export function useAuth() {
 
   const logout = () => {
     clearAuth();
-    window.location.href = '/';
+    clearUserScopedCache();
+    queryClient.clear();
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('vybetix-query-cache');
+      window.location.href = '/';
+    }
   };
 
   return {
@@ -112,16 +130,15 @@ export function useAuth() {
 }
 
 export function useMe() {
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   return useQuery({
-    queryKey: ['me'],
+    queryKey: ['me', user?.id || 'guest'],
     queryFn: async () => {
       const res = await api.get('/api/auth/me');
       return res.data.data as UserProfile & { organizerProfile?: any };
     },
-    enabled: !!token,
+    enabled: !!token && !!user?.id,
     staleTime: 1000 * 60 * 10, // 10 minutes cache buffer
     gcTime: 1000 * 60 * 15
   });
 }
-

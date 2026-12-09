@@ -15,29 +15,29 @@ interface CheckoutInput {
 }
 
 export function useMyTickets() {
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   return useQuery({
-    queryKey: ['my-tickets'],
+    queryKey: ['my-tickets', user?.id || 'guest'],
     queryFn: async () => {
       const res = await api.get('/api/tickets/my');
       return res.data.data as BuyerTicket[];
     },
     // Only fire when authenticated — prevents 401s on page load before store hydrates
-    enabled: !!token,
+    enabled: !!token && !!user?.id,
     // Retry once on failure; don't hammer the server on genuine auth errors
     retry: 1
   });
 }
 
 export function useOrganizerTickets() {
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   return useQuery({
-    queryKey: ['organizer-tickets'],
+    queryKey: ['organizer-tickets', user?.id || 'guest'],
     queryFn: async () => {
       const res = await api.get('/api/tickets/organizer');
       return res.data.data as BuyerTicket[];
     },
-    enabled: !!token,
+    enabled: !!token && !!user?.id,
     retry: 1
   });
 }
