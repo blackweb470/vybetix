@@ -111,29 +111,38 @@ export default function EventDetailPage() {
           )}
         </div>
 
-        <h1 className="text-[44px] sm:text-[78px] lg:text-[98px] leading-[0.92] tracking-[-0.04em] uppercase font-normal text-[#23251d]">
+        <h1 className="text-[32px] sm:text-[64px] lg:text-[84px] leading-[0.95] tracking-[-0.04em] uppercase font-normal text-[#23251d] break-words">
           {currentEvent.title}
         </h1>
 
-        <p className="mt-4 text-sm sm:text-base text-[#59594e] uppercase" style={monoStyle}>
+        <p className="mt-4 text-xs sm:text-base text-[#59594e] uppercase break-words" style={monoStyle}>
           {formatDate(currentEvent.event_date)} &nbsp;/&nbsp; {currentEvent.venue || currentEvent.city || 'Lagos'}, Nigeria
         </p>
 
-        {/* Real Event Cover Photo */}
-        <div className="mt-8 w-full h-[280px] sm:h-[440px] lg:h-[520px] rounded-[18px] overflow-hidden bg-[#1d3013] border border-[#24261e]/15">
+        {/* Real Event Cover Photo (un-cropped full poster with ambient backdrop) */}
+        <div className="mt-6 sm:mt-8 relative w-full rounded-[18px] overflow-hidden bg-[#181b15] border border-[#24261e]/15 flex items-center justify-center min-h-[220px] sm:min-h-[360px] max-h-[420px] sm:max-h-[520px]">
           {coverImage ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={coverImage}
-              alt={currentEvent.title}
-              className="w-full h-full object-cover"
-            />
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverImage}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-35 pointer-events-none"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverImage}
+                alt={currentEvent.title}
+                className="relative z-10 max-w-full max-h-[420px] sm:max-h-[520px] w-auto h-auto object-contain"
+              />
+            </>
           ) : (
             <div className="w-full h-full flex flex-col justify-between p-8 sm:p-12 text-[#d7ef00]">
               <span className="text-xs uppercase" style={monoStyle}>
                 VYBETIX OFFICIAL EVENT
               </span>
-              <span className="text-4xl sm:text-6xl uppercase tracking-tight leading-none">
+              <span className="text-3xl sm:text-6xl uppercase tracking-tight leading-none break-words">
                 {currentEvent.title}
               </span>
             </div>

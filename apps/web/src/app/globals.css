@@ -26,7 +26,9 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 108px;
+  max-width: 100%;
   overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -34,9 +36,20 @@ body {
   color: var(--paper);
   background-color: var(--ink);
   min-height: 100vh;
+  max-width: 100%;
   overflow-x: clip;
   font-family: var(--font-dm-sans), 'DM Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+img, video, canvas, svg {
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
 }
 
 button, input, select {

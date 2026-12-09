@@ -116,6 +116,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -131,7 +132,7 @@ export default function RootLayout({
       >
         <Providers>
           <Navbar />
-          <main className="flex-1 flex flex-col">
+          <main className="flex-1 flex flex-col w-full max-w-full overflow-x-clip">
             {children}
           </main>
           <Footer />

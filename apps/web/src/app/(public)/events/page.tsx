@@ -189,7 +189,7 @@ export default function EventsExplorePage() {
                   >
                     <Link
                       href={eventHref}
-                      className="block w-full h-[260px] rounded-[8px] overflow-hidden bg-[#1d3013] relative"
+                      className="block w-full aspect-[4/3] rounded-[10px] overflow-hidden bg-[#1d3013] relative"
                     >
                       {event.cover_image_url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
@@ -198,7 +198,7 @@ export default function EventsExplorePage() {
                           alt={event.title}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+                          className="w-full h-full object-cover object-top transition-transform duration-300 hover:scale-[1.03]"
                         />
                       ) : (
                         <div className="w-full h-full flex items-end p-5 text-[#d7ef00] text-2xl uppercase leading-none">
