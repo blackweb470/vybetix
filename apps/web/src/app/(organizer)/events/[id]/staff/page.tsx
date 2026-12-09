@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api } from '../../../../../lib/api';
+import { useEvent } from '../../../../../hooks/useEvents';
 import { useToast } from '../../../../../components/ui/toast';
 import { Users, Mail, Plus, Trash2, ArrowLeft, Shield, Disc } from 'lucide-react';
 import Link from 'next/link';
@@ -12,13 +13,14 @@ interface StaffMember {
   email: string;
   user_id: string | null;
   created_at: string;
-  users?: { name: string } | null;
+  users?: { full_name?: string } | null;
 }
 
 export default function EventStaffPage() {
   const { id } = useParams();
   const router = useRouter();
   const { toast } = useToast();
+  const { data: event } = useEvent(id as string);
   
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -96,7 +98,9 @@ export default function EventStaffPage() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <div>
-            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Event Configuration</p>
+            <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">
+              {event?.title ? `Event Configuration · ${event.title}` : 'Event Configuration'}
+            </p>
             <h1 className="text-xl sm:text-2xl font-black text-white font-syne uppercase tracking-tight flex items-center gap-2">
               <Users className="h-6 w-6 text-[#E8441A]" />
               Manage Gate Team
@@ -183,7 +187,10 @@ export default function EventStaffPage() {
                       <Shield className="h-4 w-4 text-zinc-400" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">{member.email}</p>
+                      {member.users?.full_name && (
+                        <p className="text-sm font-bold text-white truncate">{member.users.full_name}</p>
+                      )}
+                      <p className={`${member.users?.full_name ? 'text-xs text-zinc-400' : 'text-sm font-bold text-white'} truncate`}>{member.email}</p>
                       <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mt-0.5">
                         {member.user_id ? 'Registered User' : 'Pending Invite'}
                       </p>

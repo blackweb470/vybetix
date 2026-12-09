@@ -110,23 +110,58 @@ export default function CreateEventWizardPage() {
   };
 
   const handleNext = () => {
-    if (step === 1 && (!title || !description || !coverImageUrl)) {
-      toast({ title: 'Missing info', description: 'Complete title, description and cover image', variant: 'destructive' }); return;
+    if (step === 1) {
+      const effectiveCoverUrl = coverImageUrl || (imageInputMode === 'url' ? imageUrlInput.trim() : '');
+      if (title.trim().length < 3) {
+        toast({ title: 'Title too short', description: 'Event title must be at least 3 characters.', variant: 'destructive' }); return;
+      }
+      if (description.trim().length < 10) {
+        toast({ title: 'Description too short', description: 'Please write at least 10 characters describing your event.', variant: 'destructive' }); return;
+      }
+      if (!effectiveCoverUrl || !/^https?:\/\/.+/i.test(effectiveCoverUrl)) {
+        toast({ title: 'Cover image required', description: 'Upload a cover image or enter a valid http(s) image URL.', variant: 'destructive' }); return;
+      }
+      if (effectiveCoverUrl !== coverImageUrl) {
+        setCoverImageUrl(effectiveCoverUrl);
+      }
+      if (category === 'other' && !manualCategory.trim()) {
+        toast({ title: 'Missing category', description: 'Please enter your custom category name.', variant: 'destructive' }); return;
+      }
+      if (isUniversityOnly && !universityId) {
+        toast({ title: 'Select campus', description: 'Choose target university network.', variant: 'destructive' }); return;
+      }
+      if (isUniversityOnly && universityId === 'custom' && !manualUniversityName.trim()) {
+        toast({ title: 'Missing university', description: 'Please enter your university name manually.', variant: 'destructive' }); return;
+      }
     }
-    if (step === 1 && category === 'other' && !manualCategory.trim()) {
-      toast({ title: 'Missing category', description: 'Please enter your custom category name', variant: 'destructive' }); return;
+    if (step === 2) {
+      if (!eventDate || !eventTime || !endDate || !endTime || venue.trim().length < 3) {
+        toast({ title: 'Missing info', description: 'Complete start date, end date, time and a venue (at least 3 characters).', variant: 'destructive' }); return;
+      }
+      const startDt = new Date(`${eventDate}T${eventTime}`);
+      const endDt = new Date(`${endDate}T${endTime}`);
+      if (isNaN(startDt.getTime()) || isNaN(endDt.getTime()) || endDt <= startDt) {
+        toast({ title: 'Invalid dates', description: 'Event end date and time must be after the start date and time.', variant: 'destructive' }); return;
+      }
     }
-    if (step === 1 && isUniversityOnly && !universityId) {
-      toast({ title: 'Select campus', description: 'Choose target university network', variant: 'destructive' }); return;
-    }
-    if (step === 1 && isUniversityOnly && universityId === 'custom' && !manualUniversityName.trim()) {
-      toast({ title: 'Missing university', description: 'Please enter your university name manually', variant: 'destructive' }); return;
-    }
-    if (step === 2 && (!eventDate || !eventTime || !endDate || !endTime || !venue)) {
-      toast({ title: 'Missing info', description: 'Complete start date, end date, time and venue', variant: 'destructive' }); return;
-    }
-    if (step === 3 && tiers.some(t => !t.name || (t.type === 'paid' && !t.price) || !t.quantity)) {
-      toast({ title: 'Incomplete tier', description: 'Complete all tier fields', variant: 'destructive' }); return;
+    if (step === 3) {
+      for (let i = 0; i < tiers.length; i++) {
+        const t = tiers[i];
+        const qty = parseInt(t.quantity, 10);
+        const priceNum = parseFloat(t.price || '0');
+        if (t.name.trim().length < 2) {
+          toast({ title: `Tier #${i + 1} invalid`, description: 'Tier name must be at least 2 characters.', variant: 'destructive' }); return;
+        }
+        if (t.type === 'paid' && (isNaN(priceNum) || priceNum < 0 || !t.price)) {
+          toast({ title: `Tier #${i + 1} invalid`, description: 'Enter a valid ticket price in Naira.', variant: 'destructive' }); return;
+        }
+        if (isNaN(qty) || qty < 1) {
+          toast({ title: `Tier #${i + 1} invalid`, description: 'Ticket quantity must be at least 1.', variant: 'destructive' }); return;
+        }
+        if (t.description.trim().length > 0 && t.description.trim().length < 5) {
+          toast({ title: `Tier #${i + 1} invalid`, description: 'Tier description must be at least 5 characters (or leave blank).', variant: 'destructive' }); return;
+        }
+      }
     }
     setStep(step + 1);
   };
@@ -167,7 +202,7 @@ export default function CreateEventWizardPage() {
       ));
       await createMutation.mutateAsync(formData);
       toast({ title: 'Event Published!', description: 'Your event is now live.', variant: 'success' });
-      window.location.href = '/dashboard';
+      router.push('/dashboard');
     } catch (err: any) {
       toast({ title: 'Failed to publish', description: err.response?.data?.message || err.message, variant: 'destructive' });
     }
@@ -185,7 +220,7 @@ export default function CreateEventWizardPage() {
       {/* Header */}
       <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-6 py-5 sticky top-0 z-30">
         <div className="mx-auto max-w-3xl flex items-center justify-between">
-          <button onClick={() => window.location.href = '/dashboard'} className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors">
+          <button onClick={() => router.push('/dashboard')} className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors">
             <ArrowLeft className="h-3.5 w-3.5" />Dashboard
           </button>
           <h1 className="text-sm font-black text-white font-syne uppercase tracking-widest">Create New Event</h1>
@@ -203,12 +238,17 @@ export default function CreateEventWizardPage() {
             const active = step === s.num;
             return (
               <React.Fragment key={s.num}>
-                <div className="flex flex-col items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => { if (s.num < step) setStep(s.num); }}
+                  disabled={s.num > step}
+                  className={`flex flex-col items-center gap-1.5 ${s.num < step ? 'cursor-pointer' : 'cursor-default'}`}
+                >
                   <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all ${done ? 'bg-[#E8441A] border-[#E8441A] text-white' : active ? 'bg-transparent border-[#E8441A] text-[#E8441A]' : 'bg-transparent border-zinc-800 text-zinc-600'}`}>
                     {done ? <CheckCircle className="h-4.5 w-4.5" /> : <Icon className="h-4 w-4" />}
                   </div>
                   <span className={`text-[9px] font-black uppercase tracking-widest hidden sm:block ${active ? 'text-white' : done ? 'text-[#E8441A]' : 'text-zinc-600'}`}>{s.label}</span>
-                </div>
+                </button>
                 {idx < STEPS.length - 1 && (
                   <div className={`flex-1 h-0.5 mx-2 transition-all ${step > s.num ? 'bg-[#E8441A]' : 'bg-zinc-900'}`} />
                 )}
@@ -264,6 +304,10 @@ export default function CreateEventWizardPage() {
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
+                          if (file.size > 5 * 1024 * 1024) {
+                            toast({ title: 'File too large', description: 'Cover image must be 5MB or smaller.', variant: 'destructive' });
+                            return;
+                          }
                           try {
                             const url = await uploadMutation.mutateAsync(file);
                             setCoverImageUrl(url);
@@ -298,7 +342,13 @@ export default function CreateEventWizardPage() {
                         type="url"
                         placeholder="https://example.com/cover.jpg"
                         value={imageUrlInput}
-                        onChange={e => setImageUrlInput(e.target.value)}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setImageUrlInput(val);
+                          if (/^https?:\/\/.+/i.test(val.trim())) {
+                            setCoverImageUrl(val.trim());
+                          }
+                        }}
                         className={inputCls + ' flex-1'}
                       />
                       <button

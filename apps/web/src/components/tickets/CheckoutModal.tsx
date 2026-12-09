@@ -115,12 +115,16 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
         ? '/tickets'
         : `/dashboard/orders/verify?reference=${encodeURIComponent(orderSession.reference)}`;
 
-      if (orderSession.amount === 0 || !orderSession.accessCode) {
+      if (orderSession.amount === 0) {
         toast({ title: 'Passes Claimed!', description: 'Your free gate passes have been sent to your email.', variant: 'success' });
         setIsPaystackLoading(false);
         onClose();
         window.location.href = targetDestination;
         return;
+      }
+
+      if (!orderSession.accessCode && !orderSession.authorizationUrl) {
+        throw new Error('Could not initialize Paystack payment session. Please try again.');
       }
 
       toast({ title: 'Connecting to Paystack', description: 'Launching secure checkout portal...', variant: 'success' });
@@ -130,6 +134,7 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
         amount: orderSession.amount,
         reference: orderSession.reference,
         accessCode: orderSession.accessCode,
+        authorizationUrl: orderSession.authorizationUrl,
         onSuccess: async (transaction) => {
           try {
             toast({ title: 'Verifying payment...', description: 'Confirming order with Paystack gateway...', variant: 'info' });
@@ -244,7 +249,9 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
                             {tier.name}
                           </span>
                           <span className="text-[10px] text-[#737568] font-medium">
-                            {isSoldOut ? 'Sold out' : `${remaining} left${tier.description ? ' · ' + tier.description : ''}`}
+                            {isSoldOut
+                              ? `Sold out · ${soldCount} sold`
+                              : `${soldCount} sold · ${remaining} left${tier.description ? ' · ' + tier.description : ''}`}
                           </span>
                         </div>
                       </div>
@@ -339,9 +346,11 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
                         type="tel"
                         placeholder="801 234 5678"
                         required
-                        value={attendee.phone.replace(/^\+234/, '').replace(/^0/, '')}
+                        value={attendee.phone.replace(/^\+234/, '').replace(/^0+/, '')}
                         onChange={(e) => {
-                          const numeric = e.target.value.replace(/\D/g, '');
+                          let numeric = e.target.value.replace(/\D/g, '');
+                          if (numeric.startsWith('234')) numeric = numeric.slice(3);
+                          numeric = numeric.replace(/^0+/, '');
                           updateAttendee(index, 'phone', numeric ? `+234${numeric}` : '');
                         }}
                         className="w-full bg-transparent text-sm text-[#f1ede4] font-medium placeholder-[#4a4b43] focus:outline-none"
@@ -359,9 +368,15 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
         <div className="absolute bottom-0 left-0 right-0 bg-[#10100f] border-t-2 border-[#ff5a24] px-6 py-5">
           {/* Price breakdown */}
           {activeTier && baseAmountKobo > 0 && (
-            <div className="flex items-center justify-between mb-3 text-[11px] font-bold text-[#737568]">
-              <span>{quantity}x {activeTier.name}</span>
-              <span>{formatNaira(baseAmountKobo)}</span>
+            <div className="space-y-1.5 mb-3 text-[11px] font-bold text-[#737568]">
+              <div className="flex items-center justify-between">
+                <span>{quantity}x {activeTier.name}</span>
+                <span>{formatNaira(baseAmountKobo)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Service Fee</span>
+                <span>{formatNaira(platformFeeKobo)}</span>
+              </div>
             </div>
           )}
           <div className="flex items-center justify-between mb-4">

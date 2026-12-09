@@ -43,15 +43,15 @@ export default function QRDisplay({ ticketId, staticToken }: QRDisplayProps) {
 
       {/* 2. Pass Information */}
       <div className="flex flex-col items-center text-center gap-1">
-        <span className="text-xs font-bold text-zinc-200 flex items-center gap-1.5 uppercase tracking-wider">
+        <span className="text-xs font-bold text-zinc-900 flex items-center gap-1.5 uppercase tracking-wider">
           <ShieldCheck className="h-4 w-4 text-[#E8441A]" /> Official Entry Pass
         </span>
-        <span className="text-[11px] text-zinc-400">
+        <span className="text-[11px] text-zinc-600">
           Present this QR code at the venue gate for instant check-in.
         </span>
       </div>
 
-      <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold text-[10px] px-3 py-1 flex items-center gap-1">
+      <Badge className="bg-emerald-500/15 text-emerald-700 border border-emerald-600/30 font-semibold text-[10px] px-3 py-1 flex items-center gap-1">
         <CheckCircle2 className="h-3 w-3" /> VERIFIED & READY TO SCAN
       </Badge>
     </div>

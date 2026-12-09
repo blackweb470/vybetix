@@ -34,7 +34,7 @@ export default function ProfilePage() {
   const router = useRouter();
   const { toast } = useToast();
   const { isAuthenticated, logout, updateProfile, isUpdatingProfile } = useAuth();
-  const { data: me, isLoading: isLoadingMe, refetch } = useMe();
+  const { data: me, isLoading: isLoadingMe, error: meError, refetch } = useMe();
 
   const [mounted, setMounted] = useState(false);
 
@@ -57,6 +57,12 @@ export default function ProfilePage() {
 
   useEffect(() => {
     setMounted(true);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'business') {
+        setActiveTab('business');
+      }
+    }
   }, []);
 
   // Fetch banks list for organizers
@@ -106,7 +112,7 @@ export default function ProfilePage() {
         return;
       }
 
-      if (bankName && accountNumber.length === 10) {
+      if (bankName && bankName.includes(':') && accountNumber.length === 10 && accountNumber !== '0000000000') {
         setResolvingAccount(true);
         setAccountError('');
         setAccountName('');
@@ -152,52 +158,84 @@ export default function ProfilePage() {
       setPhone(me.phone || '');
       if (me.organizerProfile) {
         setBusinessName(me.organizerProfile.business_name || '');
-        setBankName(me.organizerProfile.bank_name || '');
-        setAccountNumber(me.organizerProfile.account_number || '');
-        setAccountName(me.organizerProfile.account_name || '');
+        const rawBank = me.organizerProfile.bank_name || '';
+        const rawAcc = me.organizerProfile.account_number || '';
+        setBankName(rawBank === 'Settlement Bank' ? '' : rawBank);
+        setAccountNumber(rawAcc === '0000000000' ? '' : rawAcc);
+        setAccountName(rawAcc === '0000000000' ? '' : (me.organizerProfile.account_name || ''));
       }
     }
   }, [me]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName || !phone) {
+    if (!fullName.trim() || !phone.trim()) {
       toast({ title: 'Validation error', description: 'Full name and phone number are required.', variant: 'destructive' });
       return;
     }
 
-    if (me?.role === 'organizer' && (!businessName || !bankName || !accountNumber || !accountName)) {
-      toast({ title: 'Validation error', description: 'All business and bank fields are required for organizers.', variant: 'destructive' });
+    const isSavingBusiness = me?.role === 'organizer' && activeTab === 'business';
+    if (isSavingBusiness && (!businessName.trim() || !bankName || !bankName.includes(':') || accountNumber.length !== 10 || !accountName)) {
+      toast({
+        title: 'Incomplete banking details',
+        description: 'Please enter your business name, select a bank, and enter a valid 10-digit account number to verify your payout account.',
+        variant: 'destructive'
+      });
       return;
     }
 
     try {
-      await updateProfile({
-        fullName,
+      const updated = await updateProfile({
+        fullName: fullName.trim(),
         phone,
-        ...(me?.role === 'organizer' ? { businessName, bankName, accountNumber, accountName } : {})
+        ...(isSavingBusiness ? { businessName: businessName.trim(), bankName, accountNumber, accountName } : {})
       });
-      toast({ title: 'Profile Updated!', description: 'Your profile changes have been successfully saved.', variant: 'success' });
+      if ((updated as any)?.paystackWarning) {
+        toast({
+          title: 'Saved with payout warning',
+          description: (updated as any).paystackWarning,
+          variant: 'destructive'
+        });
+      } else {
+        toast({ title: 'Profile Updated!', description: 'Your profile changes have been successfully saved.', variant: 'success' });
+      }
       refetch();
     } catch (err: any) {
       toast({ title: 'Failed to update', description: err.response?.data?.message || err.message || 'Something went wrong', variant: 'destructive' });
     }
   };
 
-  if (!mounted || isLoadingMe || !me) {
+  if (!mounted || isLoadingMe) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-[#08080C] min-h-[70vh]">
         <Disc className="h-10 w-10 text-[#E8441A] animate-spin" />
-        <span className="text-xxs font-black uppercase tracking-widest text-zinc-600 mt-4">
+        <span className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mt-4">
           Accessing your profile credentials...
         </span>
       </div>
     );
   }
 
+  if (meError || !me) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center bg-[#08080C] min-h-[70vh] px-4 text-center">
+        <AlertCircle className="h-10 w-10 text-red-400 mb-3" />
+        <h2 className="text-base font-black text-white uppercase tracking-wider mb-1">Could not load your profile</h2>
+        <p className="text-xs text-zinc-400 mb-5 max-w-sm">We ran into an error fetching your account details. Please try again.</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="px-5 py-2.5 rounded-xl bg-[#E8441A] hover:brightness-110 text-white text-xs font-black uppercase tracking-widest transition-all"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   const initials = fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'US';
 
-  const inputCls = "h-11 w-full rounded-xl border border-zinc-850 bg-zinc-950/60 px-4 text-sm text-zinc-100 placeholder-zinc-650 focus:border-[#E8441A] focus:outline-none focus:ring-2 focus:ring-[#E8441A]/20 transition-all duration-300";
+  const inputCls = "h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 text-sm text-zinc-100 placeholder-zinc-500 focus:border-[#E8441A] focus:outline-none focus:ring-2 focus:ring-[#E8441A]/20 transition-all duration-300";
 
   return (
     <div className="w-full min-h-screen bg-[#08080C] text-zinc-100 font-outfit relative overflow-hidden py-14 px-4">
@@ -239,22 +277,36 @@ export default function ProfilePage() {
           <div className="flex flex-col sm:flex-row gap-3">
             {me.role === 'organizer' ? (
               <button 
-                onClick={() => window.location.href = '/dashboard'}
-                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-850 hover:border-[#E8441A]/30 hover:text-[#E8441A] transition-all bg-zinc-950/60 text-xs font-black uppercase tracking-widest text-zinc-400"
+                onClick={() => router.push('/dashboard')}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-800 hover:border-[#E8441A]/30 hover:text-[#E8441A] transition-all bg-zinc-950/60 text-xs font-black uppercase tracking-widest text-zinc-400"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" /> Dashboard
               </button>
+            ) : me.role === 'admin' ? (
+              <button 
+                onClick={() => router.push('/admin')}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-800 hover:border-[#E8441A]/30 hover:text-[#E8441A] transition-all bg-zinc-950/60 text-xs font-black uppercase tracking-widest text-zinc-400"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" /> Admin Console
+              </button>
+            ) : me.role === 'gate_staff' ? (
+              <button 
+                onClick={() => router.push('/scan')}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-800 hover:border-[#E8441A]/30 hover:text-[#E8441A] transition-all bg-zinc-950/60 text-xs font-black uppercase tracking-widest text-zinc-400"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" /> Scan Portal
+              </button>
             ) : (
               <button 
-                onClick={() => window.location.href = '/tickets'}
-                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-850 hover:border-[#E8441A]/30 hover:text-[#E8441A] transition-all bg-zinc-950/60 text-xs font-black uppercase tracking-widest text-zinc-400"
+                onClick={() => router.push('/tickets')}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-800 hover:border-[#E8441A]/30 hover:text-[#E8441A] transition-all bg-zinc-950/60 text-xs font-black uppercase tracking-widest text-zinc-400"
               >
                 <Ticket className="h-3.5 w-3.5" /> My Tickets
               </button>
             )}
             <button 
               onClick={logout}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900/60 hover:bg-red-950/20 text-zinc-500 hover:text-red-400 transition-all border border-zinc-850 text-xs font-black uppercase tracking-widest"
+              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900/60 hover:bg-red-950/20 text-zinc-500 hover:text-red-400 transition-all border border-zinc-800 text-xs font-black uppercase tracking-widest"
             >
               Sign Out
             </button>
@@ -359,12 +411,14 @@ export default function ProfilePage() {
                         <input
                           type="tel"
                           placeholder="803 123 4567"
-                          value={phone.replace(/^\+234/, '').replace(/^0/, '')}
+                          value={phone.replace(/^\+234/, '').replace(/^0+/, '')}
                           onChange={(e) => {
-                            const numeric = e.target.value.replace(/\D/g, '');
+                            let numeric = e.target.value.replace(/\D/g, '');
+                            if (numeric.startsWith('234')) numeric = numeric.slice(3);
+                            numeric = numeric.replace(/^0+/, '');
                             setPhone(numeric ? `+234${numeric}` : '');
                           }}
-                          className="h-11 w-full bg-transparent px-4 text-sm text-zinc-100 placeholder-zinc-650 focus:outline-none"
+                          className="h-11 w-full bg-transparent px-4 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none"
                         />
                         <Phone className="absolute right-4 top-3.5 h-4 w-4 text-zinc-700 pointer-events-none" />
                       </div>
@@ -421,10 +475,11 @@ export default function ProfilePage() {
                       <div className="relative">
                         <input 
                           type="text" 
+                          inputMode="numeric"
                           maxLength={10}
                           placeholder="e.g. 0123456789"
                           value={accountNumber}
-                          onChange={e => setAccountNumber(e.target.value)}
+                          onChange={e => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                           className={inputCls}
                         />
                         <CreditCard className="absolute right-4 top-3.5 h-4 w-4 text-zinc-700" />

@@ -15,10 +15,15 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // 1b.html canonical pages use their bespoke flowheader & navigation
+  // 1b.html canonical public pages use their bespoke flowheader & navigation.
+  // Keep Navbar visible on organizer event management routes (/events/create, /events/[id]/edit, /events/[id]/staff).
+  const isOrganizerEventRoute =
+    pathname === '/events/create' ||
+    /^\/events\/[^/]+\/(edit|staff)(\/|$)/.test(pathname);
+
   if (
     pathname === '/' ||
-    pathname.startsWith('/events') ||
+    (pathname.startsWith('/events') && !isOrganizerEventRoute) ||
     pathname === '/login' ||
     pathname === '/register'
   ) {
@@ -105,14 +110,19 @@ export default function Navbar() {
 
               {/* Action items list */}
               <div className="p-1">
-                {(user.role === 'buyer' || user.role === 'gate_staff') && (
-                  <Link href="/tickets">
-                    <DropdownMenuItem>
-                      <Ticket className="mr-2.5 h-4 w-4 text-[#E8441A]" />
-                      My Tickets
-                    </DropdownMenuItem>
-                  </Link>
-                )}
+                <Link href="/events">
+                  <DropdownMenuItem>
+                    <Compass className="mr-2.5 h-4 w-4 text-[#ff5a24]" />
+                    Explore Events
+                  </DropdownMenuItem>
+                </Link>
+
+                <Link href="/tickets">
+                  <DropdownMenuItem>
+                    <Ticket className="mr-2.5 h-4 w-4 text-[#E8441A]" />
+                    My Tickets
+                  </DropdownMenuItem>
+                </Link>
 
                 {user.role === 'organizer' && (
                   <>

@@ -65,6 +65,7 @@ interface TicketTierForm {
   type?: 'free' | 'paid';
   price: string;
   quantity: string;
+  sold?: number;
   description: string;
 }
 
@@ -107,6 +108,7 @@ export default function EditEventWizardPage() {
   const [endTime, setEndTime] = useState('23:00');
   const [venue, setVenue] = useState('');
   const [city, setCity] = useState('lagos');
+  const [eventStatus, setEventStatus] = useState<'draft' | 'published' | 'cancelled'>('published');
   const [tiers, setTiers] = useState<TicketTierForm[]>([
     { name: 'Standard Gate', type: 'paid', price: '5000', quantity: '200', description: 'General access entry' }
   ]);
@@ -164,6 +166,9 @@ export default function EditEventWizardPage() {
       
       setVenue(event.venue || '');
       setCity(event.city || 'lagos');
+      if (event.status === 'draft' || event.status === 'published' || event.status === 'cancelled') {
+        setEventStatus(event.status);
+      }
 
       if (event.tiers && event.tiers.length > 0) {
         setTiers(event.tiers.map((t: any) => ({
@@ -172,6 +177,7 @@ export default function EditEventWizardPage() {
           type: (t.price === 0 || t.price === '0') ? 'free' : 'paid',
           price: String(t.price ? t.price / 100 : 0),
           quantity: String(t.quantity || 0),
+          sold: Number(t.sold || 0),
           description: t.description || ''
         })));
       }
@@ -188,32 +194,76 @@ export default function EditEventWizardPage() {
       toast({ title: 'Minimum 1 tier required', variant: 'destructive' });
       return;
     }
+    if ((tiers[i]?.sold || 0) > 0) {
+      toast({ title: 'Cannot delete tier', description: `This tier already has ${tiers[i].sold} ticket(s) sold.`, variant: 'destructive' });
+      return;
+    }
     setTiers(tiers.filter((_, idx) => idx !== i));
   };
   const handleTierChange = (i: number, f: keyof TicketTierForm, v: string) => {
     const u = [...tiers];
-    u[i] = { ...u[i], [f]: v };
+    u[i] = { ...u[i], [f]: v, ...(f === 'type' && v === 'free' ? { price: '0' } : {}) };
     setTiers(u);
   };
 
   const handleNext = () => {
-    if (step === 1 && (!title || !description || !coverImageUrl)) {
-      toast({ title: 'Missing info', description: 'Complete title, description and cover image', variant: 'destructive' }); return;
+    if (step === 1) {
+      const effectiveCoverUrl = coverImageUrl || (imageInputMode === 'url' ? imageUrlInput.trim() : '');
+      if (title.trim().length < 3) {
+        toast({ title: 'Title too short', description: 'Event title must be at least 3 characters.', variant: 'destructive' }); return;
+      }
+      if (description.trim().length < 10) {
+        toast({ title: 'Description too short', description: 'Please write at least 10 characters describing your event.', variant: 'destructive' }); return;
+      }
+      if (!effectiveCoverUrl || !/^https?:\/\/.+/i.test(effectiveCoverUrl)) {
+        toast({ title: 'Cover image required', description: 'Upload a cover image or enter a valid http(s) image URL.', variant: 'destructive' }); return;
+      }
+      if (effectiveCoverUrl !== coverImageUrl) {
+        setCoverImageUrl(effectiveCoverUrl);
+      }
+      if (category === 'other' && !manualCategory.trim()) {
+        toast({ title: 'Missing category', description: 'Please enter your custom category name.', variant: 'destructive' }); return;
+      }
+      if (isUniversityOnly && !universityId) {
+        toast({ title: 'Select campus', description: 'Choose target university network.', variant: 'destructive' }); return;
+      }
+      if (isUniversityOnly && universityId === 'custom' && !manualUniversityName.trim()) {
+        toast({ title: 'Missing university', description: 'Please enter your university name manually.', variant: 'destructive' }); return;
+      }
     }
-    if (step === 1 && category === 'other' && !manualCategory.trim()) {
-      toast({ title: 'Missing category', description: 'Please enter your custom category name', variant: 'destructive' }); return;
+    if (step === 2) {
+      if (!eventDate || !eventTime || !endDate || !endTime || venue.trim().length < 3) {
+        toast({ title: 'Missing info', description: 'Complete start date, end date, time and a venue (at least 3 characters).', variant: 'destructive' }); return;
+      }
+      const startDt = new Date(`${eventDate}T${eventTime}`);
+      const endDt = new Date(`${endDate}T${endTime}`);
+      if (isNaN(startDt.getTime()) || isNaN(endDt.getTime()) || endDt <= startDt) {
+        toast({ title: 'Invalid dates', description: 'Event end date and time must be after the start date and time.', variant: 'destructive' }); return;
+      }
     }
-    if (step === 1 && isUniversityOnly && !universityId) {
-      toast({ title: 'Select campus', description: 'Choose target university network', variant: 'destructive' }); return;
-    }
-    if (step === 1 && isUniversityOnly && universityId === 'custom' && !manualUniversityName.trim()) {
-      toast({ title: 'Missing university', description: 'Please enter your university name manually', variant: 'destructive' }); return;
-    }
-    if (step === 2 && (!eventDate || !eventTime || !endDate || !endTime || !venue)) {
-      toast({ title: 'Missing info', description: 'Complete start date, end date, time and venue', variant: 'destructive' }); return;
-    }
-    if (step === 3 && tiers.some(t => !t.name || (t.type === 'paid' && !t.price) || !t.quantity)) {
-      toast({ title: 'Incomplete tier', description: 'Complete all tier fields name, price and quantity', variant: 'destructive' }); return;
+    if (step === 3) {
+      for (let i = 0; i < tiers.length; i++) {
+        const t = tiers[i];
+        const qty = parseInt(t.quantity, 10);
+        const priceNum = parseFloat(t.price || '0');
+        const sold = t.sold || 0;
+        if (t.name.trim().length < 2) {
+          toast({ title: `Tier #${i + 1} invalid`, description: 'Tier name must be at least 2 characters.', variant: 'destructive' }); return;
+        }
+        if (t.type === 'paid' && (isNaN(priceNum) || priceNum < 0 || !t.price)) {
+          toast({ title: `Tier #${i + 1} invalid`, description: 'Enter a valid ticket price in Naira.', variant: 'destructive' }); return;
+        }
+        if (isNaN(qty) || qty < Math.max(1, sold)) {
+          toast({
+            title: `Tier #${i + 1} invalid`,
+            description: sold > 0 ? `Quantity cannot be lower than the ${sold} tickets already sold.` : 'Ticket quantity must be at least 1.',
+            variant: 'destructive'
+          }); return;
+        }
+        if (t.description.trim().length > 0 && t.description.trim().length < 5) {
+          toast({ title: `Tier #${i + 1} invalid`, description: 'Tier description must be at least 5 characters (or leave blank).', variant: 'destructive' }); return;
+        }
+      }
     }
     setStep(step + 1);
   };
@@ -253,7 +303,7 @@ export default function EditEventWizardPage() {
       formData.append('end_date', isoEndDate);
       formData.append('venue', venue);
       formData.append('city', city.toLowerCase().replace(' ', '_'));
-      formData.append('status', 'published');
+      formData.append('status', eventStatus);
       formData.append('ticket_tiers', JSON.stringify(
         tiers.map(t => ({
           id: t.id,
@@ -266,7 +316,7 @@ export default function EditEventWizardPage() {
 
       await updateMutation.mutateAsync({ id: eventId, formData });
       toast({ title: 'Event Updated!', description: 'Your changes have been saved.', variant: 'success' });
-      window.location.href = '/dashboard';
+      router.push('/dashboard');
     } catch (err: any) {
       toast({ title: 'Failed to update', description: err.response?.data?.message || err.message, variant: 'destructive' });
     }
@@ -277,7 +327,7 @@ export default function EditEventWizardPage() {
       try {
         await deleteMutation.mutateAsync(eventId);
         toast({ title: 'Event Deleted', description: 'Your event has been successfully deleted.', variant: 'success' });
-        window.location.href = '/dashboard';
+        router.push('/dashboard');
       } catch (err: any) {
         toast({ title: 'Failed to delete', description: err.response?.data?.message || err.message, variant: 'destructive' });
       }
@@ -294,7 +344,7 @@ export default function EditEventWizardPage() {
     return (
       <div className="w-full min-h-screen bg-[#08080C] flex flex-col items-center justify-center gap-4 text-zinc-100 font-outfit">
         <Disc className="h-10 w-10 text-[#E8441A] animate-spin" />
-        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-650">Loading event data...</span>
+        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Loading event data...</span>
       </div>
     );
   }
@@ -316,7 +366,7 @@ export default function EditEventWizardPage() {
       {/* Header */}
       <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-6 py-5 sticky top-0 z-30">
         <div className="mx-auto max-w-3xl flex items-center justify-between">
-          <button onClick={() => window.location.href = '/dashboard'} className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors">
+          <button onClick={() => router.push('/dashboard')} className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors">
             <ArrowLeft className="h-3.5 w-3.5" />Dashboard
           </button>
           <h1 className="text-sm font-black text-white font-syne uppercase tracking-widest">Edit Event</h1>
@@ -333,12 +383,16 @@ export default function EditEventWizardPage() {
             const active = step === s.num;
             return (
               <React.Fragment key={s.num}>
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all ${done ? 'bg-[#E8441A] border-[#E8441A] text-white' : active ? 'bg-transparent border-[#E8441A] text-[#E8441A]' : 'bg-transparent border-zinc-800 text-zinc-600'}`}>
+                <button
+                  type="button"
+                  onClick={() => setStep(s.num)}
+                  className="flex flex-col items-center gap-1.5 cursor-pointer"
+                >
+                  <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all ${done ? 'bg-[#E8441A] border-[#E8441A] text-white' : active ? 'bg-transparent border-[#E8441A] text-[#E8441A]' : 'bg-transparent border-zinc-800 text-zinc-600 hover:border-zinc-600'}`}>
                     {done ? <CheckCircle className="h-4.5 w-4.5" /> : <Icon className="h-4 w-4" />}
                   </div>
                   <span className={`text-[9px] font-black uppercase tracking-widest hidden sm:block ${active ? 'text-white' : done ? 'text-[#E8441A]' : 'text-zinc-600'}`}>{s.label}</span>
-                </div>
+                </button>
                 {idx < STEPS.length - 1 && (
                   <div className={`w-20 h-0.5 mx-2 transition-all ${step > s.num ? 'bg-[#E8441A]' : 'bg-zinc-900'}`} />
                 )}
@@ -393,6 +447,10 @@ export default function EditEventWizardPage() {
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (!file) return;
+                          if (file.size > 5 * 1024 * 1024) {
+                            toast({ title: 'File too large', description: 'Cover image must be 5MB or smaller.', variant: 'destructive' });
+                            return;
+                          }
                           try {
                             const url = await uploadMutation.mutateAsync(file);
                             setCoverImageUrl(url);
@@ -425,7 +483,13 @@ export default function EditEventWizardPage() {
                         type="url"
                         placeholder="https://example.com/cover.jpg"
                         value={imageUrlInput}
-                        onChange={e => setImageUrlInput(e.target.value)}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setImageUrlInput(val);
+                          if (/^https?:\/\/.+/i.test(val.trim())) {
+                            setCoverImageUrl(val.trim());
+                          }
+                        }}
                         className={inputCls + ' flex-1'}
                       />
                       <button
@@ -539,8 +603,21 @@ export default function EditEventWizardPage() {
                 {tiers.map((tier, idx) => (
                   <div key={idx} className="p-5 border border-zinc-900 rounded-2xl bg-zinc-950/40 flex flex-col gap-4 relative">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black text-[#E8441A] uppercase tracking-widest">Tier #{idx + 1}</span>
-                      <button onClick={() => handleRemoveTier(idx)} className="p-1.5 rounded-lg border border-zinc-850 hover:bg-red-950/30 text-zinc-500 hover:text-red-500 transition-colors">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black text-[#E8441A] uppercase tracking-widest">Tier #{idx + 1}</span>
+                        {(tier.sold || 0) > 0 && (
+                          <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            {tier.sold} sold
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTier(idx)}
+                        disabled={(tier.sold || 0) > 0}
+                        title={(tier.sold || 0) > 0 ? 'Tiers with sold tickets cannot be deleted' : 'Remove tier'}
+                        className="p-1.5 rounded-lg border border-zinc-800 hover:bg-red-950/30 text-zinc-500 hover:text-red-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
@@ -613,7 +690,7 @@ export default function EditEventWizardPage() {
                   {tiers.map((t, i) => (
                     <div key={i} className="flex justify-between items-center p-3 rounded-xl border border-zinc-900 bg-zinc-950">
                       <span className="text-xs font-bold text-zinc-200 uppercase">{t.name} × {t.quantity}</span>
-                      <span className="text-sm font-black text-[#E8441A]">{formatNaira(parseFloat(t.price || '0') * 100)}</span>
+                      <span className="text-sm font-black text-[#E8441A]">{t.type === 'free' ? 'FREE' : formatNaira(parseFloat(t.price || '0') * 100)}</span>
                     </div>
                   ))}
                 </div>
@@ -629,7 +706,7 @@ export default function EditEventWizardPage() {
                   <ArrowLeft className="h-4 w-4" />Back
                 </button>
               )}
-              <button type="button" onClick={() => window.location.href = '/dashboard'} className="text-xs font-black uppercase tracking-widest text-zinc-650 hover:text-white transition-colors px-3 py-2">
+              <button type="button" onClick={() => router.push('/dashboard')} className="text-xs font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors px-3 py-2">
                 Cancel
               </button>
               <button 

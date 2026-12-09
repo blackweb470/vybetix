@@ -291,7 +291,9 @@ export default function EventsExplorePage() {
                         <Link href={`/events/${e.id}`}>{e.title}</Link>
                       </h3>
                       <div className="explore-price">
-                        <span>{e.city || 'Nigeria'} · Venue confirmed</span>
+                        <span>
+                          {e.city || 'Nigeria'} · {(e.ticket_tiers || []).reduce((s: number, t: any) => s + (t.sold || 0), 0)} sold
+                        </span>
                         <strong>{minPrice > 0 ? `From ${formatNaira(minPrice)}` : 'Free entry'}</strong>
                       </div>
                     </div>
@@ -339,7 +341,9 @@ export default function EventsExplorePage() {
                         <Link href={`/events/${e.id}`}>{e.title}</Link>
                       </h3>
                       <div className="explore-price">
-                        <span>{e.city || 'Nigeria'} · Stage confirmed</span>
+                        <span>
+                          {e.city || 'Nigeria'} · {(e.ticket_tiers || []).reduce((s: number, t: any) => s + (t.sold || 0), 0)} sold
+                        </span>
                         <strong>{minPrice > 0 ? `From ${formatNaira(minPrice)}` : 'Free entry'}</strong>
                       </div>
                     </div>

@@ -221,7 +221,11 @@ export const ticketsController = {
 
       // 4. Parallelize secondary validation checks
       const [ticketsCountRes, uniRes, orgProfileRes] = await Promise.all([
-        supabase.from('tickets').select('id', { count: 'exact', head: true }).eq('tier_id', parsedData.tierId),
+        supabase
+          .from('tickets')
+          .select('id', { count: 'exact', head: true })
+          .eq('tier_id', tier.id)
+          .in('status', ['active', 'used']),
         (event.is_university_only && event.university_id) ? supabase.from('universities').select('email_domain').eq('id', event.university_id).single() : Promise.resolve({ data: null }),
         totalAmount > 0 ? supabase.from('organizer_profiles').select('*').eq('user_id', event.organizer_id).maybeSingle() : Promise.resolve({ data: null })
       ]);
@@ -842,12 +846,13 @@ export const ticketsController = {
         return error(res, 'Ticket not found', 'This ticket does not exist or has been removed', 404);
       }
 
-      // 2. Validate cryptographic seal if provided
-      if (token) {
-        const decoded = verifyQRToken(String(token));
-        if (!decoded || decoded.ticketId !== id) {
-          return error(res, 'Invalid ticket pass', 'Cryptographic verification failed for this ticket link', 403);
-        }
+      // 2. Require and validate cryptographic seal
+      if (!token || typeof token !== 'string' || !token.trim()) {
+        return error(res, 'Invalid ticket pass', 'A valid cryptographic pass token is required to view this ticket', 401);
+      }
+      const decoded = verifyQRToken(token);
+      if (!decoded || decoded.ticketId !== id) {
+        return error(res, 'Invalid ticket pass', 'Cryptographic verification failed for this ticket link', 403);
       }
 
       const tierObj: any = (ticket as any).ticket_tiers;

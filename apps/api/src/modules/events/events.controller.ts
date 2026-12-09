@@ -143,13 +143,14 @@ export const eventsController = {
         (e.ticket_tiers || []).map((t: any) => t.id)
       );
 
-      // Count actual issued tickets per tier from the tickets table
+      // Count actual issued tickets per tier from the tickets table (excluding cancelled)
       let tierCountMap: Record<string, number> = {};
       if (allTierIds.length > 0) {
         const { data: ticketRows } = await supabase
           .from('tickets')
           .select('tier_id')
-          .in('tier_id', allTierIds);
+          .in('tier_id', allTierIds)
+          .in('status', ['active', 'used']);
 
         (ticketRows || []).forEach((t: any) => {
           if (t.tier_id) {
@@ -169,6 +170,7 @@ export const eventsController = {
       }));
 
       cache.set(cacheKey, eventsWithRealCounts, 120); // 2 minutes TTL
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       return success(res, eventsWithRealCounts, 'Events retrieved successfully');
     } catch (err: any) {
       console.error('List events error:', err);
@@ -213,13 +215,14 @@ export const eventsController = {
       // Collect all tier IDs
       const tierIds = (tiers || []).map(t => t.id);
 
-      // Count actual issued tickets per tier from the tickets table
+      // Count actual issued tickets per tier from the tickets table (excluding cancelled)
       let tierCountMap: Record<string, number> = {};
       if (tierIds.length > 0) {
         const { data: ticketRows } = await supabase
           .from('tickets')
           .select('tier_id')
-          .in('tier_id', tierIds);
+          .in('tier_id', tierIds)
+          .in('status', ['active', 'used']);
 
         (ticketRows || []).forEach((t: any) => {
           if (t.tier_id) {
@@ -241,6 +244,7 @@ export const eventsController = {
       cache.set(cacheKey, resultPayload, 180); // 3 minutes TTL
       if (event.slug) cache.set(`events:detail:${event.slug.toLowerCase()}`, resultPayload, 180);
       if (event.id) cache.set(`events:detail:${event.id.toLowerCase()}`, resultPayload, 180);
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       return success(res, resultPayload, 'Event details retrieved successfully');
     } catch (err: any) {
       console.error('Get event error:', err);
@@ -411,14 +415,12 @@ export const eventsController = {
         } catch (e) { }
       }
       const parsedData = updateEventSchema.parse(req.body);
-      const newSlug = parsedData.title ? generateSlug(parsedData.title) : undefined;
 
       const { data: updatedEvent, error: updateError } = await supabase
         .from('events')
         .update({
           university_id: parsedData.universityId !== undefined ? parsedData.universityId : undefined,
           title: parsedData.title,
-          slug: newSlug,
           description: parsedData.description,
           cover_image_url: parsedData.coverImageUrl,
           category: parsedData.category,
@@ -441,23 +443,41 @@ export const eventsController = {
 
       // Update ticket tiers if supplied
       if (parsedData.tiers !== undefined) {
-        // Fetch existing tiers for the event
+        // Fetch existing tiers for the event (including sold count to prevent unsafe edits/deletes)
         const { data: existingTiers, error: getTiersError } = await supabase
           .from('ticket_tiers')
-          .select('id')
+          .select('id, name, sold')
           .eq('event_id', existing.id);
 
         if (getTiersError) {
           return error(res, 'Failed to fetch existing ticket tiers', getTiersError.message, 400);
         }
 
-        const existingTierIds = (existingTiers || []).map(t => t.id);
+        const existingTierMap = new Map((existingTiers || []).map(t => [t.id, t]));
+        const existingTierIds = Array.from(existingTierMap.keys());
         const updatedTierIds = parsedData.tiers
           .map(t => t.id)
           .filter((id): id is string => !!id);
 
-        // 1. Tiers to delete: present in DB but not in request
+        // Guard: do not allow deleting tiers that already have sold tickets
         const tierIdsToDelete = existingTierIds.filter(id => !updatedTierIds.includes(id));
+        const protectedDelete = tierIdsToDelete.find(id => (existingTierMap.get(id)?.sold || 0) > 0);
+        if (protectedDelete) {
+          const tierName = existingTierMap.get(protectedDelete)?.name || 'this tier';
+          return error(res, 'Cannot delete tier', `Cannot remove "${tierName}" because tickets have already been sold.`, 400);
+        }
+
+        // Guard: do not allow lowering quantity below already-sold count
+        for (const t of parsedData.tiers) {
+          if (t.id && existingTierMap.has(t.id)) {
+            const soldCount = existingTierMap.get(t.id)?.sold || 0;
+            if (t.quantity < soldCount) {
+              return error(res, 'Invalid tier quantity', `Quantity for "${t.name}" cannot be lower than the ${soldCount} tickets already sold.`, 400);
+            }
+          }
+        }
+
+        // 1. Tiers to delete: present in DB but not in request
         if (tierIdsToDelete.length > 0) {
           const { error: deleteTiersError } = await supabase
             .from('ticket_tiers')
@@ -519,6 +539,7 @@ export const eventsController = {
         }
       }
 
+      cache.delPrefix('events:');
       return success(res, updatedEvent, 'Event updated successfully');
     } catch (err: any) {
       if (err instanceof z.ZodError) {
@@ -566,6 +587,7 @@ export const eventsController = {
         return error(res, 'Deletion failed', deleteError.message, 400);
       }
 
+      cache.delPrefix('events:');
       return success(res, null, 'Event deleted successfully');
     } catch (err: any) {
       console.error('Delete event error:', err);
@@ -582,21 +604,20 @@ export const eventsController = {
         return error(res, 'Upload error', 'No cover image file received', 400);
       }
 
-      // Optimize image using sharp: resize to width 800px max, format to jpeg, quality 80
+      // Optimize image using sharp: resize to 800x500 max, convert to WebP (35-50% smaller than JPEG on slow networks)
       const optimizedBuffer = await sharp(req.file.buffer)
         .resize(800, 500, { fit: 'cover', withoutEnlargement: true })
-        .jpeg({ quality: 80 })
+        .webp({ quality: 75 })
         .toBuffer();
 
-      const fileName = `event-${Date.now()}-${Math.round(Math.random() * 1e9)}.jpeg`;
+      const fileName = `event-${Date.now()}-${Math.round(Math.random() * 1e9)}.webp`;
 
-      // Upload directly to Supabase Storage event-covers bucket
-      // Note: We use upsert = true, content-type = image/jpeg
+      // Upload directly to Supabase Storage event-covers bucket with 24h CDN cache
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('event-covers')
         .upload(fileName, optimizedBuffer, {
-          contentType: 'image/jpeg',
-          cacheControl: '3600',
+          contentType: 'image/webp',
+          cacheControl: '86400',
           upsert: true
         });
 
@@ -629,16 +650,21 @@ export const eventsController = {
         return error(res, 'Validation error', 'Email is required', 400);
       }
 
-      // Check if organizer owns the event
+      const normalizedEmail = String(email).trim().toLowerCase();
+
+      // Check if event exists and caller is the organizer or an admin
       const { data: event, error: eventErr } = await supabase
         .from('events')
-        .select('id')
+        .select('id, organizer_id')
         .eq('id', id)
-        .eq('organizer_id', req.user?.id)
         .single();
 
       if (eventErr || !event) {
-        return error(res, 'Not found', 'Event not found or you are not the organizer', 404);
+        return error(res, 'Not found', 'Event not found', 404);
+      }
+
+      if (event.organizer_id !== req.user?.id && req.user?.role !== 'admin') {
+        return error(res, 'Forbidden', 'You are not authorized to manage staff for this event', 403);
       }
 
       // Find if user with this email exists
@@ -646,8 +672,8 @@ export const eventsController = {
       const { data: userData } = await supabase
         .from('users')
         .select('id, role')
-        .eq('email', email)
-        .single();
+        .ilike('email', normalizedEmail)
+        .maybeSingle();
 
       if (userData) {
         userId = userData.id;
@@ -663,7 +689,7 @@ export const eventsController = {
         .from('event_staff')
         .insert({
           event_id: id,
-          email,
+          email: normalizedEmail,
           user_id: userId
         });
 
@@ -690,13 +716,16 @@ export const eventsController = {
 
       const { data: event, error: eventErr } = await supabase
         .from('events')
-        .select('id')
+        .select('id, organizer_id')
         .eq('id', id)
-        .eq('organizer_id', req.user?.id)
         .single();
 
       if (eventErr || !event) {
-        return error(res, 'Not found', 'Event not found or you are not the organizer', 404);
+        return error(res, 'Not found', 'Event not found', 404);
+      }
+
+      if (event.organizer_id !== req.user?.id && req.user?.role !== 'admin') {
+        return error(res, 'Forbidden', 'You are not authorized to view staff for this event', 403);
       }
 
       const { data: staff, error: staffErr } = await supabase
@@ -724,13 +753,16 @@ export const eventsController = {
 
       const { data: event, error: eventErr } = await supabase
         .from('events')
-        .select('id')
+        .select('id, organizer_id')
         .eq('id', id)
-        .eq('organizer_id', req.user?.id)
         .single();
 
       if (eventErr || !event) {
-        return error(res, 'Not found', 'Event not found or you are not the organizer', 404);
+        return error(res, 'Not found', 'Event not found', 404);
+      }
+
+      if (event.organizer_id !== req.user?.id && req.user?.role !== 'admin') {
+        return error(res, 'Forbidden', 'You are not authorized to remove staff for this event', 403);
       }
 
       // Pre-fetch the user_id before deleting so we can update their role afterwards

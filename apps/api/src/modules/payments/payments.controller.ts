@@ -354,8 +354,11 @@ export const paymentsController = {
         }));
 
         return success(res, { order: { ...order, paystack_status: 'success' }, tickets: processedTickets }, 'Payment verified and tickets generated!');
+      } else if (['pending', 'ongoing', 'processing', 'queued'].includes(String(paystackData.status || '').toLowerCase())) {
+        // Payment is still settling on Paystack (e.g. bank transfer) — do not mark as permanently failed
+        return error(res, 'Payment pending', 'Your payment is still being confirmed by Paystack. Please wait a few seconds and retry verification.', 409);
       } else {
-        // Update order status to failed
+        // Terminal failure (failed / abandoned / reversed)
         await supabase
           .from('orders')
           .update({ paystack_status: 'failed' })

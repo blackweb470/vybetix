@@ -43,18 +43,20 @@ export function useEvent(id: string) {
       return res.data.data as EventDetail;
     },
     initialData: () => {
-      // 1. Try to find the event in the organizer's cached events
-      const orgEvents = queryClient.getQueryData<EventDetail[]>(['organizer-events']);
-      if (orgEvents) {
-        const found = orgEvents.find(e => e.id === id);
-        if (found) return found;
+      // 1. Try to find the event in the organizer's cached events (key includes token)
+      const orgQueries = queryClient.getQueriesData<EventDetail[]>({ queryKey: ['organizer-events'] });
+      for (const [_, orgEvents] of orgQueries) {
+        if (Array.isArray(orgEvents)) {
+          const found = orgEvents.find(e => e.id === id || e.slug === id);
+          if (found) return found;
+        }
       }
 
       // 2. Try to find the event in the general public events queries
       const queries = queryClient.getQueriesData<EventDetail[]>({ queryKey: ['events'] });
       for (const [_, data] of queries) {
         if (Array.isArray(data)) {
-          const found = data.find(e => e.id === id);
+          const found = data.find(e => e.id === id || e.slug === id);
           if (found) return found;
         }
       }
@@ -79,6 +81,7 @@ export function useCreateEvent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['organizer-events'] });
     }
   });
 }
@@ -119,9 +122,9 @@ export function useUpdateEvent() {
       });
       return res.data.data as EventDetail;
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event', data.id] });
+      queryClient.invalidateQueries({ queryKey: ['event'] });
       queryClient.invalidateQueries({ queryKey: ['organizer-events'] });
     }
   });

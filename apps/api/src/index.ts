@@ -1,4 +1,5 @@
 import express, { Request, Response, NextFunction } from 'express';
+import zlib from 'zlib';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -46,6 +47,31 @@ app.use(cors({
 
 // Request logger
 app.use(morgan('dev'));
+
+// Zero-dependency Gzip compression for JSON payloads > 1KB (cuts bandwidth ~70-85% on 2G/3G)
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip')) return next();
+
+  const originalJson = res.json.bind(res);
+  res.json = ((body: any) => {
+    try {
+      const jsonStr = JSON.stringify(body);
+      if (jsonStr.length < 1024 || res.headersSent) {
+        return originalJson(body);
+      }
+      const compressed = zlib.gzipSync(Buffer.from(jsonStr, 'utf-8'));
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', String(compressed.length));
+      return res.send(compressed);
+    } catch {
+      return originalJson(body);
+    }
+  }) as any;
+  next();
+});
 
 // JSON Body parser
 // JSON Body parser with rawBody preservation for payment webhooks (Paystack HMAC)

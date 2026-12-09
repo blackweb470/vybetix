@@ -5,6 +5,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 15000, // 15s timeout so stalled 2G/3G connections don't hang forever
   headers: {
     'Content-Type': 'application/json'
   }
@@ -60,12 +61,30 @@ api.interceptors.response.use(
   async (err) => {
     const originalRequest = err.config;
 
+    // Automatically retry idempotent GET requests on transient low-network errors/timeouts
+    const method = String(originalRequest?.method || '').toLowerCase();
+    const status = err.response?.status;
+    const isTransientNetworkError =
+      !err.response || err.code === 'ECONNABORTED' || status === 502 || status === 503 || status === 504;
+
+    if (method === 'get' && isTransientNetworkError && originalRequest && (originalRequest._networkRetryCount || 0) < 2) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return Promise.reject(err);
+      }
+      originalRequest._networkRetryCount = (originalRequest._networkRetryCount || 0) + 1;
+      const delayMs = originalRequest._networkRetryCount * 800;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return api(originalRequest);
+    }
+
     if (err.response?.status === 401 && !originalRequest._retry) {
       if (typeof window === 'undefined') return Promise.reject(err);
 
       const currentPath = window.location.pathname;
-      // Gate staff should never be silently logged out mid-event
-      const isScannerPage = currentPath.startsWith('/scan/');
+      // Gate staff should never be silently logged out mid-event; reset-password handles its own 401 state
+      const isScannerPage = currentPath === '/scan' || currentPath.startsWith('/scan/');
+      const isResetPasswordPage = currentPath.startsWith('/reset-password');
+      if (isResetPasswordPage) return Promise.reject(err);
 
       const { refreshToken, updateToken, clearAuth } = useAuthStore.getState();
 

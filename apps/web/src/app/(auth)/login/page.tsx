@@ -24,9 +24,10 @@ function LoginContent() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [showForgotInfo, setShowForgotInfo] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const redirectUrl = searchParams.get('redirect') || '';
+  const rawRedirect = searchParams.get('redirect') || '';
+  const redirectUrl = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
+  const sessionExpired = searchParams.get('expired') === 'true';
 
   React.useEffect(() => {
     if (isAuthenticated && user) {
@@ -92,6 +93,11 @@ function LoginContent() {
                 New around here?{' '}
                 <Link href="/register">Create an account ↗</Link>
               </p>
+              {sessionExpired && (
+                <div role="alert" className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-300">
+                  Your session expired. Please sign in again to continue.
+                </div>
+              )}
             </div>
 
             <form id="auth-form" autoComplete="off" onSubmit={handleSubmit}>
@@ -136,20 +142,10 @@ function LoginContent() {
 
                 <div className="auth-utilities">
                   <span>Secure session</span>
-                  <button
-                    type="button"
-                    id="forgot-demo"
-                    onClick={() => setShowForgotInfo(true)}
-                  >
+                  <Link href="/forgot-password" className="underline hover:text-[#ff5a24]">
                     Forgot password?
-                  </button>
+                  </Link>
                 </div>
-
-                {showForgotInfo && (
-                  <p id="reset-info" className="auth-hint" role="status">
-                    To reset your password, contact support or use your registered recovery email.
-                  </p>
-                )}
 
                 <button
                   className="btn auth-submit"

@@ -10,13 +10,21 @@ import Link from 'next/link';
 function OrderVerifyContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const reference = searchParams.get('reference');
+  const reference = searchParams.get('reference') || searchParams.get('trxref');
   const { token } = useAuthStore();
 
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
   const [message, setMessage] = useState('Verifying your transaction with Paystack...');
   const [tickets, setTickets] = useState<any[]>([]);
+  const [retryCount, setRetryCount] = useState(0);
   const verificationStarted = useRef(false);
+
+  const handleRetry = () => {
+    verificationStarted.current = false;
+    setStatus('verifying');
+    setMessage('Re-checking your transaction with Paystack...');
+    setRetryCount((c) => c + 1);
+  };
 
   useEffect(() => {
     if (!reference) {
@@ -59,7 +67,7 @@ function OrderVerifyContent() {
     }
 
     verifyPayment();
-  }, [reference, router, token]);
+  }, [reference, router, token, retryCount]);
 
   return (
     <div className="w-full min-h-screen bg-[#161713] font-['DM_Sans',sans-serif] text-[#161713] flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-[#ff5a24] selection:text-[#161713]">
@@ -121,13 +129,22 @@ function OrderVerifyContent() {
         {status === 'success' && (
           <div className="w-full flex flex-col gap-2.5 pt-2">
             {tickets.length > 0 && (
-              <Link
-                href={`/tickets/view?id=${tickets[0].id}&token=${encodeURIComponent(tickets[0].qr_token || '')}`}
-                className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#ff5a24] hover:bg-[#e04a1a] text-[#161713] text-xs font-black uppercase tracking-wider transition-all border-2 border-[#161713] shadow-[3px_3px_0px_#161713]"
-              >
-                <QrCode className="h-4 w-4" />
-                VIEW ENTRY PASS NOW ↗
-              </Link>
+              <div className="flex flex-col gap-2">
+                {tickets.map((t, idx) => (
+                  <Link
+                    key={t.id || idx}
+                    href={`/tickets/view?id=${t.id}&token=${encodeURIComponent(t.qr_token || '')}`}
+                    className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#ff5a24] hover:bg-[#e04a1a] text-[#161713] text-xs font-black uppercase tracking-wider transition-all border-2 border-[#161713] shadow-[3px_3px_0px_#161713]"
+                  >
+                    <QrCode className="h-4 w-4 shrink-0" />
+                    <span className="truncate">
+                      {tickets.length > 1
+                        ? `VIEW PASS #${idx + 1}${t.holder_name ? ` — ${t.holder_name}` : ''} ↗`
+                        : 'VIEW ENTRY PASS NOW ↗'}
+                    </span>
+                  </Link>
+                ))}
+              </div>
             )}
 
             {token ? (
@@ -156,7 +173,16 @@ function OrderVerifyContent() {
         )}
 
         {status === 'error' && (
-          <div className="w-full pt-2">
+          <div className="w-full flex flex-col gap-2.5 pt-2">
+            {reference && (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#ff5a24] hover:bg-[#e04a1a] text-[#161713] text-xs font-black uppercase tracking-wider transition-all border-2 border-[#161713] shadow-[3px_3px_0px_#161713]"
+              >
+                Retry Verification ↺
+              </button>
+            )}
             <Link
               href="/events"
               className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#161713] text-[#f4f1e9] text-xs font-black uppercase tracking-wider transition-all"

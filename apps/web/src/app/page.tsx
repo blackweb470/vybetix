@@ -62,12 +62,12 @@ export default function LandingPage() {
   const [authSubmitted, setAuthSubmitted] = useState(false);
   const [authSuccessMessage, setAuthSuccessMessage] = useState('');
 
-  // 1. FETCH REAL EVENTS FROM BACKEND API
+  // 1. FETCH REAL EVENTS FROM BACKEND API (keep initial home payload light for low-bandwidth networks)
   const { data: realEvents = [], isLoading: isLoadingEvents, error: eventsError, refetch: refetchEvents } = useEvents({
     search: (currentRoute === 'explore' ? exploreQuery : landingActiveSearch) || undefined,
     city: (currentRoute === 'explore' ? exploreCity : landingSelectedCity) === 'all' ? undefined : (currentRoute === 'explore' ? exploreCity : landingSelectedCity),
     category: (currentRoute === 'explore' ? exploreCategory : landingSelectedCategory) === 'all' ? undefined : (currentRoute === 'explore' ? exploreCategory : landingSelectedCategory),
-    limit: 50,
+    limit: currentRoute === 'home' ? 6 : 24,
   });
 
   // Client-side Hash Router listener matching 1b.html lines 110-113
@@ -167,7 +167,9 @@ export default function LandingPage() {
   } | null>(null);
 
   const currentSelectedTier = activeEventTiers[selectedTierIndex] || activeEventTiers[0];
-  const totalAmountKobo = (currentSelectedTier?.price || 0) * bookingQty;
+  const baseAmountKobo = (currentSelectedTier?.price || 0) * bookingQty;
+  const platformFeeKobo = baseAmountKobo > 0 ? 10000 : 0;
+  const totalAmountKobo = baseAmountKobo + platformFeeKobo;
 
   // Sync attendees array length when quantity changes
   useEffect(() => {
@@ -709,7 +711,9 @@ export default function LandingPage() {
                               <a href={`#event/${e.id}`}>{e.title}</a>
                             </h3>
                             <div className="explore-price">
-                              <span>{e.venue || e.city || 'Lagos'}</span>
+                              <span>
+                                {e.venue || e.city || 'Lagos'} · {(e.ticket_tiers || []).reduce((s: number, t: any) => s + (t.sold || 0), 0)} sold
+                              </span>
                               <strong>From {formatNaira(startingPrice)}</strong>
                             </div>
                           </div>
@@ -936,7 +940,15 @@ export default function LandingPage() {
                             : formatNaira(Math.min(...activeEventTiers.map((t) => t.price)))
                           : 'FREE'}
                       </span>
-                      <p>Starting price per attendee.<br />Select tiers and secure your pass.</p>
+                      <p>
+                        Starting price per attendee.<br />
+                        <strong>
+                          {activeEventTiers.reduce((s, t) => s + (t.sold || 0), 0)} tickets sold
+                        </strong>
+                        {activeEventTiers.reduce((s, t) => s + (t.quantity || 0), 0) > 0 && (
+                          <> · {Math.max(0, activeEventTiers.reduce((s, t) => s + (t.quantity || 0) - (t.sold || 0), 0))} left</>
+                        )}
+                      </p>
 
                       <div className="flex flex-col gap-3">
                         <a className="btn !w-full justify-center" href={`#booking/${activeEvent.id}`}>
@@ -1011,7 +1023,10 @@ export default function LandingPage() {
                             />
                             <span className="tiercopy">
                               {tier.name}
-                              <small>{tier.description || 'Standard entry pass'}</small>
+                              <small>
+                                {(tier.sold || 0)} sold · {Math.max(0, (tier.quantity || 0) - (tier.sold || 0))} left
+                                {tier.description ? ` · ${tier.description}` : ''}
+                              </small>
                             </span>
                             <strong>{tier.price === 0 ? 'FREE' : formatNaira(tier.price)}</strong>
                           </label>
@@ -1193,7 +1208,7 @@ export default function LandingPage() {
                           </div>
                           <div className="summaryline">
                             <span>Platform fee</span>
-                            <span>₦0 (Waived)</span>
+                            <span>{platformFeeKobo === 0 ? '₦0 (Free)' : formatNaira(platformFeeKobo)}</span>
                           </div>
                         </div>
                         <div className="summarytotal">
@@ -1524,19 +1539,10 @@ export default function LandingPage() {
                           <>
                             <div className="auth-utilities">
                               <span>Secure Session</span>
-                              <button
-                                type="button"
-                                id="forgot-demo"
-                                onClick={() => setShowForgotInfo(true)}
-                              >
+                              <Link href="/forgot-password" className="underline hover:text-[#ff5a24]">
                                 Forgot password?
-                              </button>
+                              </Link>
                             </div>
-                            {showForgotInfo && (
-                              <p id="reset-info" className="auth-hint" role="status">
-                                Password reset instructions will be sent to your registered recovery email.
-                              </p>
-                            )}
                           </>
                         )}
 
@@ -1604,9 +1610,6 @@ export default function LandingPage() {
             VIEW B: CANONICAL HOMEPAGE (#home)
             ========================================================================= */
         <div id="homepage">
-          <div className="demo">
-            Design concept · Sample events &amp; prices · No live bookings
-          </div>
 
           {/* 1. Header Navigation - FULL WIDTH, NOT WRAPPED IN .wrap */}
           <header className="site-nav" id="site-nav">
@@ -1836,7 +1839,7 @@ export default function LandingPage() {
                   <div className="ticket">
                     <div className="tickethead">
                       <span>vybetix </span>
-                      <span>ADMIT ONE / DEMO</span>
+                      <span>ADMIT ONE / VERIFIED</span>
                     </div>
 
                     <div
@@ -1885,7 +1888,7 @@ export default function LandingPage() {
 
                     <div className="tear">
                       <div className="barcode"></div>
-                      <span>VYB / 001 / DEMO</span>
+                      <span>VYB / 001 / OFFICIAL</span>
                     </div>
                   </div>
 
@@ -2095,7 +2098,9 @@ export default function LandingPage() {
                           <div className="eventbody">
                             <div className="meta">{dateStr.toUpperCase()}</div>
                             <h3>{title}</h3>
-                            <p className="location">{event.venue || city}, Nigeria</p>
+                            <p className="location">
+                              {event.venue || city}, Nigeria · {(event.ticket_tiers || []).reduce((s: number, t: any) => s + (t.sold || 0), 0)} sold
+                            </p>
 
                             <div className="eventfoot">
                               <strong>
@@ -2212,9 +2217,9 @@ export default function LandingPage() {
                 </a>
               </div>
               <div className="footerbottom">
-                <span>© 2026 Vybetix. Website design concept.</span>
+                <span>© {new Date().getFullYear()} Vybetix Platforms Ltd. All rights reserved.</span>
                 <span>
-                  Photography: <a href="https://unsplash.com/photos/person-djing-on-stage-tAhp54-nbi0" target="_blank" rel="noopener noreferrer">A J.</a> &amp; <a href="https://unsplash.com/" target="_blank" rel="noopener noreferrer">Unsplash contributors</a> · Illustrative imagery
+                  Verified live event ticketing · Instant QR gate passes
                 </span>
               </div>
             </footer>

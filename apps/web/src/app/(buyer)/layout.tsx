@@ -5,8 +5,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { useRouter, usePathname } from 'next/navigation';
 import { Disc } from 'lucide-react';
 
-// Only buyers (and admins who may need to preview) can access buyer pages
-const BUYER_ROLES = ['buyer', 'admin'];
+// Any authenticated user (including organizers & gate staff) can view tickets they purchased
+const BUYER_ROLES = ['buyer', 'organizer', 'gate_staff', 'admin'];
 
 export default function BuyerLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, user } = useAuth();
@@ -44,7 +44,7 @@ export default function BuyerLayout({ children }: { children: React.ReactNode })
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-[#0D0D0D] py-36">
         <Disc className="h-10 w-10 text-[#E8441A] animate-spin" />
-        <span className="text-xxs font-bold uppercase tracking-widest text-zinc-550 mt-4">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mt-4">
           Authorizing Session...
         </span>
       </div>

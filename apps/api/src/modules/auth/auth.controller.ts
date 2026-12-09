@@ -96,6 +96,42 @@ const authClient = createClient(
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
 
+// Helper: link any pending event_staff invitations for this email and upgrade buyer -> gate_staff
+async function activatePendingStaffInvites(userId: string, email: string, currentRole: string): Promise<string> {
+  try {
+    const normalizedEmail = email.trim().toLowerCase();
+    const { data: pendingInvites } = await supabase
+      .from('event_staff')
+      .select('id')
+      .ilike('email', normalizedEmail)
+      .is('user_id', null);
+
+    if (!pendingInvites || pendingInvites.length === 0) {
+      return currentRole;
+    }
+
+    const inviteIds = pendingInvites.map((inv: any) => inv.id);
+    await supabase
+      .from('event_staff')
+      .update({ user_id: userId })
+      .in('id', inviteIds);
+
+    if (currentRole === 'buyer') {
+      await supabase
+        .from('users')
+        .update({ role: 'gate_staff' })
+        .eq('id', userId);
+      clearUserCache(userId);
+      clearMeCache(userId);
+      return 'gate_staff';
+    }
+    return currentRole;
+  } catch (err) {
+    console.error('[Staff Activation] Non-fatal error activating pending invites:', err);
+    return currentRole;
+  }
+}
+
 export const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(1, 'Password is required')
@@ -180,6 +216,12 @@ export const authController = {
       }
 
       dbUser = updatedUser;
+
+      // Activate any pending gate_staff invitations sent to this email before signup
+      const activatedRole = await activatePendingStaffInvites(userId, parsedBody.email, dbUser.role);
+      if (activatedRole !== dbUser.role) {
+        dbUser = { ...dbUser, role: activatedRole };
+      }
 
       // If user registered as an organizer, initialize the organizer profile & create Paystack subaccount
       if (parsedBody.role === 'organizer') {
@@ -278,6 +320,12 @@ export const authController = {
 
       if (dbUser.is_banned) {
         return error(res, 'Access denied', 'Your account has been suspended', 403);
+      }
+
+      // Link any pending gate_staff invitations for this email on login
+      const activatedRole = await activatePendingStaffInvites(authData.user.id, dbUser.email || parsedBody.email, dbUser.role);
+      if (activatedRole !== dbUser.role) {
+        dbUser.role = activatedRole;
       }
 
       return success(res, {
@@ -440,6 +488,7 @@ export const authController = {
 
       // If user is organizer, also update organizer_profiles and sync with Paystack subaccount
       let organizerProfile = null;
+      let paystackWarning: string | null = null;
       if (dbUser.role === 'organizer') {
         // Fetch current profile to get existing paystack_subaccount_code safely
         const { data: currentProfile } = await supabase
@@ -454,8 +503,8 @@ export const authController = {
 
         let subaccountCode = currentProfile?.paystack_subaccount_code;
 
-        // Auto-create or update on Paystack if bank details exist
-        if (resolvedBizName && parsedBankCode && resolvedAccNum) {
+        // Auto-create or update on Paystack if real bank details exist
+        if (resolvedBizName && parsedBankCode && resolvedAccNum && resolvedAccNum !== '0000000000') {
           try {
             if (!subaccountCode) {
               const subaccount = await paystackClient.createSubaccount(
@@ -477,7 +526,10 @@ export const authController = {
             }
           } catch (paystackError: any) {
             console.error('Failed to sync Paystack subaccount:', paystackError);
-            // Don't completely fail profile update if Paystack has validation issue, but log it
+            paystackWarning =
+              paystackError?.response?.data?.message ||
+              paystackError?.message ||
+              'Bank details were saved, but Paystack payout account verification failed. Please double-check your bank and account number.';
           }
         }
 
@@ -524,8 +576,9 @@ export const authController = {
       clearUserCache(req.user.id);
       return success(res, {
         ...dbUser,
-        organizerProfile
-      }, 'Profile updated successfully');
+        organizerProfile,
+        paystackWarning
+      }, paystackWarning ? 'Profile saved with payout warning' : 'Profile updated successfully');
     } catch (err: any) {
       console.error('Update profile error:', err);
       return error(res, 'Update profile error', err.message, 500);

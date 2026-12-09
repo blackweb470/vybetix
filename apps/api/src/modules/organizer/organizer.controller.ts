@@ -72,7 +72,8 @@ export const organizerController = {
         const { data: ticketData, error: ticketsError } = await supabase
           .from('tickets')
           .select('id, status, tier_id')
-          .in('tier_id', tierIds);
+          .in('tier_id', tierIds)
+          .in('status', ['active', 'used']);
 
         if (ticketsError) {
           return error(res, 'Dashboard query failed', ticketsError.message, 400);
@@ -203,7 +204,7 @@ export const organizerController = {
         return error(res, 'Forbidden', 'You do not own this event', 403);
       }
 
-      // Retrieve attendees from tickets joining orders
+      // Retrieve attendees from tickets joining tiers with !inner so only this event's tickets are returned
       const { data: attendees, error: queryError } = await supabase
         .from('tickets')
         .select(`
@@ -214,7 +215,7 @@ export const organizerController = {
           status,
           created_at,
           scanned_at,
-          ticket_tiers(name, price)
+          ticket_tiers!inner(name, price, event_id)
         `)
         .eq('ticket_tiers.event_id', eventId)
         .order('created_at', { ascending: false });
@@ -277,7 +278,7 @@ export const organizerController = {
             .from('tickets')
             .select('tier_id')
             .in('tier_id', tierIds)
-            .eq('status', 'active');
+            .in('status', ['active', 'used']);
           
           totalRevenueKobo = tickets?.reduce((sum, t) => {
             return sum + (tierMap.get(t.tier_id) || 0);

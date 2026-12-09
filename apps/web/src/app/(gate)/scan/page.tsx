@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/toast';
 import { QrCode, Disc, MapPin, Calendar, ArrowRight } from 'lucide-react';
-import Image from 'next/image';
 
 import { useAuth } from '../../../hooks/useAuth';
 
@@ -85,12 +84,12 @@ export default function StaffScanPortal() {
             {events.map((event) => (
               <Link key={event.id} href={`/scan/${event.id}`}>
                 <div className="group flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl border border-zinc-900 bg-zinc-950/40 hover:border-[#E8441A]/30 hover:bg-zinc-900/60 transition-all cursor-pointer h-full">
-                  <div className="relative w-full sm:w-24 h-32 sm:h-24 rounded-xl overflow-hidden shrink-0">
-                    <Image
-                      src={event.cover_image_url || '/placeholder.jpg'}
+                  <div className="relative w-full sm:w-24 h-32 sm:h-24 rounded-xl overflow-hidden shrink-0 bg-zinc-900">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={event.cover_image_url || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=600'}
                       alt={event.title}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
                   <div className="flex flex-col flex-1 min-w-0 w-full py-1">

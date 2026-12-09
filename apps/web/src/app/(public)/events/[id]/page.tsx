@@ -131,6 +131,15 @@ export default function EventDetailPage() {
                 <strong>Digital pass / QR Scan at gate</strong>
               </div>
               <div>
+                <span>TICKETS SOLD</span>
+                <strong>
+                  {activeTiers.reduce((sum: number, t: any) => sum + (t.sold || 0), 0)} sold
+                  {activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0) > 0
+                    ? ` / ${activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0)} total`
+                    : ''}
+                </strong>
+              </div>
+              <div>
                 <span>THE DETAILS</span>
                 <strong>
                   {activeTiers.length > 0
@@ -161,7 +170,15 @@ export default function EventDetailPage() {
             <span className="pricebig">
               {startingPrice > 0 ? formatNaira(startingPrice) : 'Free Admission'}
             </span>
-            <p>Starting tier per person.<br />Choose ticket tiers and proceed to checkout.</p>
+            <p>
+              Starting tier per person.<br />
+              <strong>
+                {activeTiers.reduce((sum: number, t: any) => sum + (t.sold || 0), 0)} tickets sold
+              </strong>
+              {activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0) > 0 && (
+                <> · {Math.max(0, activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0) - (t.sold || 0), 0))} left</>
+              )}
+            </p>
             <button
               className="btn !w-full justify-center"
               onClick={() => setIsCheckoutOpen(true)}

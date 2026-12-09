@@ -8,10 +8,15 @@ import { Ticket, Mail, ShieldCheck, Printer, ArrowUpRight } from 'lucide-react';
 export default function Footer() {
   const pathname = usePathname();
 
-  // 1b.html canonical pages use their bespoke flowfooter
+  // 1b.html canonical public pages use their bespoke flowfooter.
+  // Keep Footer visible on organizer event management routes (/events/create, /events/[id]/edit, /events/[id]/staff).
+  const isOrganizerEventRoute =
+    pathname === '/events/create' ||
+    /^\/events\/[^/]+\/(edit|staff)(\/|$)/.test(pathname);
+
   if (
     pathname === '/' ||
-    pathname.startsWith('/events') ||
+    (pathname.startsWith('/events') && !isOrganizerEventRoute) ||
     pathname === '/login' ||
     pathname === '/register'
   ) {

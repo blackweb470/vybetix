@@ -2,24 +2,36 @@
 
 import React from 'react';
 import { useOrganizerEvents } from '../../../hooks/useEvents';
-import { useAuth } from '../../../hooks/useAuth';
+import { useAuth, useMe } from '../../../hooks/useAuth';
 import { formatNaira, formatDate } from '../../../lib/utils';
 import Link from 'next/link';
-import { Plus, QrCode, Calendar, Disc, Banknote, Activity, Users, TrendingUp, ArrowRight, ChevronRight, Zap, LayoutGrid, Edit3, Share2, Ticket } from 'lucide-react';
+import { Plus, QrCode, Calendar, Disc, Banknote, Activity, Users, TrendingUp, ArrowRight, ChevronRight, Zap, LayoutGrid, Edit3, Share2, Ticket, AlertCircle, Building } from 'lucide-react';
 import { useToast } from '../../../components/ui/toast';
 
 export default function OrganizerDashboardPage() {
   const { user } = useAuth();
+  const { data: me } = useMe();
   const { data: events, isLoading, error, refetch } = useOrganizerEvents();
   const { toast } = useToast();
   const [mounted, setMounted] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<'live' | 'past'>('live');
 
-  const handleShare = (slug: string) => {
-    const url = `${window.location.origin}/events/${slug}`
-    navigator.clipboard.writeText(url);
-    toast({ title: 'Link Copied!', description: 'Event link copied to clipboard.', variant: 'success' });
+  const handleShare = async (slug: string) => {
+    const url = `${window.location.origin}/events/${slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'Link Copied!', description: 'Event link copied to clipboard.', variant: 'success' });
+    } catch {
+      toast({ title: 'Copy failed', description: `Share this link manually: ${url}`, variant: 'destructive' });
+    }
   };
+
+  const needsPayoutSetup =
+    mounted &&
+    me?.role === 'organizer' &&
+    (!me.organizerProfile?.paystack_subaccount_code ||
+      me.organizerProfile?.account_number === '0000000000' ||
+      me.organizerProfile?.bank_name === 'Settlement Bank');
 
   React.useEffect(() => {
     setMounted(true);
@@ -46,26 +58,51 @@ export default function OrganizerDashboardPage() {
   return (
     <div className="w-full min-h-screen bg-[#08080C] font-outfit text-zinc-100">
       {/* Sticky Header */}
-      <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-6 py-6 sticky top-0 z-30">
-        <div className="mx-auto max-w-6xl flex items-center justify-between gap-4">
+      <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-4 sm:px-6 py-5 sm:py-6 sticky top-0 z-30">
+        <div className="mx-auto max-w-6xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-1">Organizer Console</p>
             <h1 className="text-xl sm:text-2xl font-black text-white font-syne uppercase tracking-tight">
               {mounted && user?.full_name ? `${user.full_name.split(' ')[0]}'s` : "Organizer's"} Dashboard
             </h1>
           </div>
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard/tickets" className="hidden sm:flex items-center gap-2 px-5 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white hover:border-[#E8441A] text-xs font-black uppercase tracking-widest transition-all">
-              <Ticket className="h-4 w-4" />Ticket History
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <Link href="/dashboard/tickets" className="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white hover:border-[#E8441A] text-xs font-black uppercase tracking-widest transition-all">
+              <Ticket className="h-4 w-4" /><span>Ticket History</span>
             </Link>
-            <Link href="/events/create" className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#E8441A] hover:brightness-110 text-white text-xs font-black uppercase tracking-widest transition-all shadow-md shadow-[#E8441A]/15">
+            <Link href="/scan" className="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white hover:border-[#E8441A] text-xs font-black uppercase tracking-widest transition-all">
+              <QrCode className="h-4 w-4" /><span>Scan Gate</span>
+            </Link>
+            <Link href="/profile?tab=business" className="flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white hover:border-[#E8441A] text-xs font-black uppercase tracking-widest transition-all">
+              <Building className="h-4 w-4" /><span className="hidden md:inline">Payouts</span>
+            </Link>
+            <Link href="/events/create" className="flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-[#E8441A] hover:brightness-110 text-white text-xs font-black uppercase tracking-widest transition-all shadow-md shadow-[#E8441A]/15">
               <Plus className="h-4 w-4" />New Event
             </Link>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-6 py-10">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-10">
+        {needsPayoutSetup && (
+          <div className="mb-8 p-4 sm:p-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-black text-amber-300 uppercase tracking-wider">Set up your payout bank account</p>
+                <p className="text-xs text-amber-200/80 mt-0.5">
+                  Add and verify your Nigerian bank account so ticket sales automatically settle to your account.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/profile?tab=business"
+              className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black uppercase tracking-widest transition-all shrink-0"
+            >
+              Configure Banking →
+            </Link>
+          </div>
+        )}
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
           {STATS.map((stat) => (

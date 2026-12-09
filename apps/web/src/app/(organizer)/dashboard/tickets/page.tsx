@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useOrganizerTickets } from '../../../../hooks/useTickets';
-import { Disc, Calendar, Ticket, CheckCircle2, XCircle, Search } from 'lucide-react';
+import { Disc, Calendar, Ticket, CheckCircle2, XCircle, Search, ArrowLeft } from 'lucide-react';
 import { formatDate } from '../../../../lib/utils';
 import { Badge } from '../../../../components/ui/badge';
 
 export default function OrganizerTicketsPage() {
-  const { data: tickets, isLoading, error } = useOrganizerTickets();
-  const [filter, setFilter] = useState<'all' | 'active' | 'used'>('all');
+  const { data: tickets, isLoading, error, refetch } = useOrganizerTickets();
+  const [filter, setFilter] = useState<'all' | 'active' | 'used' | 'cancelled'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredTickets = useMemo(() => {
@@ -20,10 +21,10 @@ export default function OrganizerTicketsPage() {
       // 2. Search query filter
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
-        const matchesName = ticket.holder_name.toLowerCase().includes(query);
-        const matchesEmail = ticket.holder_email.toLowerCase().includes(query);
-        const matchesEvent = ticket.ticket_tiers?.events?.title.toLowerCase().includes(query) || false;
-        const matchesId = ticket.id.toLowerCase().includes(query);
+        const matchesName = (ticket.holder_name || '').toLowerCase().includes(query);
+        const matchesEmail = (ticket.holder_email || '').toLowerCase().includes(query);
+        const matchesEvent = (ticket.ticket_tiers?.events?.title || '').toLowerCase().includes(query);
+        const matchesId = (ticket.id || '').toLowerCase().includes(query);
         
         if (!matchesName && !matchesEmail && !matchesEvent && !matchesId) return false;
       }
@@ -33,16 +34,22 @@ export default function OrganizerTicketsPage() {
   }, [tickets, filter, searchQuery]);
 
   return (
-    <div className="w-full font-outfit text-zinc-100 max-w-6xl mx-auto space-y-8">
+    <div className="w-full min-h-screen bg-[#08080C] font-outfit text-zinc-100 px-4 sm:px-6 py-8 sm:py-10">
+      <div className="max-w-6xl mx-auto space-y-8">
       
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-black text-white font-syne uppercase tracking-tight">
-          Sold Tickets History
-        </h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          Track all tickets purchased by attendees across all your events.
-        </p>
+      <div className="flex flex-col gap-3">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors w-fit">
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard
+        </Link>
+        <div>
+          <h1 className="text-2xl font-black text-white font-syne uppercase tracking-tight">
+            Sold Tickets History
+          </h1>
+          <p className="text-sm text-zinc-400 mt-1">
+            Track all tickets purchased by attendees across all your events.
+          </p>
+        </div>
       </div>
 
       {/* Analytics Summary */}
@@ -74,6 +81,7 @@ export default function OrganizerTicketsPage() {
             { id: 'all', label: 'All Tickets' },
             { id: 'active', label: 'Active' },
             { id: 'used', label: 'Used / Checked In' },
+            { id: 'cancelled', label: 'Cancelled' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -108,8 +116,15 @@ export default function OrganizerTicketsPage() {
           <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Loading history...</span>
         </div>
       ) : error ? (
-        <div className="text-center py-20 border border-dashed border-zinc-900 rounded-3xl bg-zinc-950/20">
+        <div className="text-center py-20 border border-dashed border-zinc-900 rounded-3xl bg-zinc-950/20 flex flex-col items-center gap-4">
           <p className="text-sm font-bold text-red-500 uppercase tracking-wide">Failed to load tickets.</p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="px-5 py-2.5 rounded-xl bg-[#E8441A] hover:brightness-110 text-white text-xs font-black uppercase tracking-widest transition-all"
+          >
+            Retry
+          </button>
         </div>
       ) : filteredTickets && filteredTickets.length > 0 ? (
         <div className="bg-zinc-950/40 border border-zinc-900 rounded-2xl overflow-hidden overflow-x-auto">
@@ -186,6 +201,7 @@ export default function OrganizerTicketsPage() {
         </div>
       )}
 
+      </div>
     </div>
   );
 }

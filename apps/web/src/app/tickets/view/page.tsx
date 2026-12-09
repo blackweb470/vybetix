@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import React, { useEffect, useState, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '../../../lib/api';
+import { useAuthStore } from '../../../store/authStore';
 import { formatDate } from '../../../lib/utils';
 import {
   MapPin, ShieldCheck, Download,
@@ -411,9 +412,12 @@ function PublicTicketPassContent() {
 
       {/* TOP CONTROLS & BRANDING BAR (Hidden during print) */}
       <div className="no-print mb-6 flex items-center justify-between w-full max-w-md">
-        <Link href="/tickets" className="flex items-center gap-1.5 text-xs font-bold text-[#a7a89e] hover:text-[#f4f1e9] transition-colors uppercase tracking-wider">
+        <Link
+          href={useAuthStore.getState().token ? '/tickets' : '/events'}
+          className="flex items-center gap-1.5 text-xs font-bold text-[#a7a89e] hover:text-[#f4f1e9] transition-colors uppercase tracking-wider"
+        >
           <ArrowLeft className="h-4 w-4 text-[#ff5a24]" />
-          <span>My Tickets</span>
+          <span>{useAuthStore.getState().token ? 'My Tickets' : 'Explore Events'}</span>
         </Link>
 
         <div className="flex items-center gap-2">

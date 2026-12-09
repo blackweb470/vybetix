@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Syne, Outfit } from 'next/font/google';
+import { Syne, Outfit, DM_Sans, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
 import Providers from '../components/shared/Providers';
 import Navbar from '../components/shared/Navbar';
@@ -9,6 +9,7 @@ import Footer from '../components/shared/Footer';
 const syneFont = Syne({
   subsets: ['latin'],
   weight: ['700', '800'],
+  display: 'swap',
   variable: '--font-syne'
 });
 
@@ -16,7 +17,23 @@ const syneFont = Syne({
 const outfitFont = Outfit({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
+  display: 'swap',
   variable: '--font-outfit'
+});
+
+// Self-host DM Sans & Barlow Condensed via next/font so slow networks never block on Google Fonts CSS
+const dmSansFont = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-dm-sans'
+});
+
+const barlowCondensedFont = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['700', '800', '900'],
+  display: 'swap',
+  variable: '--font-barlow-condensed'
 });
 
 export const metadata: Metadata = {
@@ -76,8 +93,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -88,7 +103,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark scroll-smooth">
       <body
-        className={`${syneFont.variable} ${outfitFont.variable} font-outfit antialiased bg-[#0D0D0D] text-zinc-100 min-h-screen flex flex-col`}
+        className={`${syneFont.variable} ${outfitFont.variable} ${dmSansFont.variable} ${barlowCondensedFont.variable} font-outfit antialiased bg-[#0D0D0D] text-zinc-100 min-h-screen flex flex-col`}
         suppressHydrationWarning={true}
       >
         <Providers>
