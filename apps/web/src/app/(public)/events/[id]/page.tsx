@@ -14,6 +14,12 @@ export default function EventDetailPage() {
 
   const { data: currentEvent, isLoading, error } = useEvent(id);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [selectedCheckoutTierId, setSelectedCheckoutTierId] = useState<string | null>(null);
+
+  const openCheckout = (tierId: string | null = null) => {
+    setSelectedCheckoutTierId(tierId);
+    setIsCheckoutOpen(true);
+  };
 
   const monoStyle = { fontFamily: "var(--font-space-mono), 'Space Mono', monospace" };
 
@@ -191,10 +197,14 @@ export default function EventDetailPage() {
                 {activeTiers.map((tier: any) => {
                   const sold = tier.sold || 0;
                   const remaining = Math.max(0, (tier.quantity || 0) - sold);
+                  const tierDisabled = isEnded || remaining === 0;
                   return (
-                    <div
+                    <button
                       key={tier.id}
-                      className="p-5 rounded-2xl bg-[#fff9ed] border border-[#24261e]/15 flex items-center justify-between gap-4"
+                      type="button"
+                      disabled={tierDisabled}
+                      onClick={() => openCheckout(tier.id)}
+                      className="w-full text-left p-5 rounded-2xl bg-[#fff9ed] border border-[#24261e]/15 hover:border-[#23251d] transition-colors flex items-center justify-between gap-4 disabled:opacity-55 disabled:cursor-not-allowed"
                     >
                       <div>
                         <h3 className="text-lg uppercase font-bold text-[#23251d]">{tier.name}</h3>
@@ -208,7 +218,7 @@ export default function EventDetailPage() {
                       <span className="text-xl font-bold text-[#23251d] shrink-0" style={monoStyle}>
                         {tier.price === 0 ? 'FREE' : formatNaira(tier.price)}
                       </span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -264,7 +274,7 @@ export default function EventDetailPage() {
           <button
             type="button"
             disabled={isEnded || isSoldOut}
-            onClick={() => setIsCheckoutOpen(true)}
+            onClick={() => openCheckout(null)}
             className="mt-6 w-full h-[56px] rounded-full bg-[#20211f] text-[#d9ed00] hover:text-[#fff9ed] text-[13px] uppercase tracking-wider transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
             style={monoStyle}
           >
@@ -293,6 +303,7 @@ export default function EventDetailPage() {
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         event={currentEvent}
+        initialTierId={selectedCheckoutTierId}
       />
     </div>
   );
