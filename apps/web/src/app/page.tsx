@@ -1,20 +1,19 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { useEvents, useUniversities } from '../hooks/useEvents';
+import { useEvents } from '../hooks/useEvents';
 import { useAuth } from '../hooks/useAuth';
 import { formatNaira, formatDate } from '../lib/utils';
 import { EventDetail } from '../types';
-import CheckoutModal from '../components/tickets/CheckoutModal';
 import './landing.css';
 
 const LANDING_CATEGORIES = [
-  { label: 'MUSIC', value: 'music' },
-  { label: 'TECH', value: 'tech' },
-  { label: 'COMEDY', value: 'comedy' },
-  { label: 'SPORTS', value: 'sports' },
-  { label: 'FOOD & DRINKS', value: 'food' },
+  { label: 'Music', value: 'music' },
+  { label: 'Tech', value: 'tech' },
+  { label: 'Comedy', value: 'comedy' },
+  { label: 'Sports', value: 'sports' },
+  { label: 'Food & Drinks', value: 'food' },
 ];
 
 function getEventMinPrice(event: EventDetail): number {
@@ -38,96 +37,9 @@ function getRoleDashboardHref(role?: string): string {
 export default function LandingPage() {
   const { user, isAuthenticated } = useAuth();
   const { data: realEvents = [], isLoading: isLoadingEvents } = useEvents({ limit: 12 });
-  const { data: universities = [] } = useUniversities();
 
-  const [checkoutEvent, setCheckoutEvent] = useState<EventDetail | null>(null);
-  const sellerSectionRef = useRef<HTMLElement | null>(null);
-  const sellerBgRef = useRef<HTMLImageElement | null>(null);
-
-  // Scroll-triggered reveals + subtle parallax on Seller band (respects prefers-reduced-motion)
-  useEffect(() => {
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const revealTargets = document.querySelectorAll('.vtx-landing .tickets-chapter, .vtx-landing .hot-drops, .vtx-landing .community');
-
-    if (reducedMotion || !('IntersectionObserver' in window)) {
-      revealTargets.forEach((el) => el.classList.add('is-visible'));
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-    revealTargets.forEach((el) => observer.observe(el));
-
-    let ticking = false;
-    const updateParallax = () => {
-      const section = sellerSectionRef.current;
-      const bg = sellerBgRef.current;
-      if (section && bg) {
-        const rect = section.getBoundingClientRect();
-        const vh = window.innerHeight;
-        if (rect.bottom > 0 && rect.top < vh) {
-          const progress = (vh - rect.top) / (vh + rect.height);
-          const offset = Math.max(-30, Math.min(30, (progress - 0.5) * 60));
-          bg.style.transform = `translateY(${offset}px)`;
-        }
-      }
-      ticking = false;
-    };
-
-    const onScroll = () => {
-      if (!ticking) {
-        requestAnimationFrame(updateParallax);
-        ticking = true;
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, []);
-
-  // Derive real event imagery (zero dummy stock photos)
   const featuredEvent = realEvents[0] || null;
-  const eventsWithCovers = useMemo(
-    () => realEvents.filter((e) => Boolean(e.cover_image_url)),
-    [realEvents]
-  );
-
-  const chapterPhotoEvent = eventsWithCovers[1] || eventsWithCovers[0] || null;
-  const sellerBgEvent = eventsWithCovers[2] || eventsWithCovers[0] || null;
   const hotDrops = realEvents.slice(0, 6);
-  const collageEvents = useMemo(() => {
-    const list: EventDetail[] = [];
-    for (let i = 0; i < 4; i++) {
-      if (eventsWithCovers[i]) {
-        list.push(eventsWithCovers[i]);
-      } else if (realEvents[i]) {
-        list.push(realEvents[i]);
-      }
-    }
-    return list;
-  }, [eventsWithCovers, realEvents]);
-
-  const trustCampuses = useMemo(() => {
-    if (universities && universities.length > 0) {
-      return universities
-        .slice(0, 4)
-        .map((u: any) => (u.short_code || u.name || '').toUpperCase())
-        .filter(Boolean);
-    }
-    return ['UNILAG', 'OAU', 'UI', 'LASU'];
-  }, [universities]);
 
   const hostCtaHref =
     isAuthenticated && (user?.role === 'organizer' || user?.role === 'admin')
@@ -138,434 +50,280 @@ export default function LandingPage() {
     <div className="vtx-landing">
       {/* Header */}
       <header className="site-header">
-        <Link href="/" className="vtx-logo">
-          vybetix
-        </Link>
-        <nav className="nav-group" aria-label="Primary">
-          <Link href="/events" className="nav-link">
-            EVENTS
+        <div className="vtx-container header-inner">
+          <Link href="/" className="vtx-logo">
+            vybetix
           </Link>
-          <Link href={hostCtaHref} className="nav-link">
-            ORGANIZERS
-          </Link>
-          <a href="#contact" className="nav-link">
-            CONTACT
-          </a>
-          {isAuthenticated && user ? (
-            <Link href={getRoleDashboardHref(user.role)} className="nav-pill">
-              {user.full_name?.split(' ')[0] || 'ACCOUNT'} ↗
+          <nav className="nav-group" aria-label="Primary">
+            <Link href="/events" className="nav-link">
+              EVENTS
             </Link>
-          ) : (
-            <Link href="/login" className="nav-pill">
-              SIGN IN / SIGN UP
+            <Link href={hostCtaHref} className="nav-link">
+              HOST
             </Link>
-          )}
-        </nav>
+            {isAuthenticated && user ? (
+              <Link href={getRoleDashboardHref(user.role)} className="nav-pill">
+                {user.full_name?.split(' ')[0] || 'ACCOUNT'} ↗
+              </Link>
+            ) : (
+              <Link href="/login" className="nav-pill">
+                SIGN IN
+              </Link>
+            )}
+          </nav>
+        </div>
       </header>
 
       <main>
         {/* Hero */}
         <section className="vtx-hero">
-          <h1 className="hero-headline">
-            <span className="hero-ticketing-measure">
-              <span className="hero-the">THE</span>
-              <span className="hero-line-wrap">
-                <span className="hero-line hero-line-1">TICKETING</span>
-              </span>
-            </span>
-            <span className="hero-line-wrap">
-              <span className="hero-line hero-line-2">PLATFORM FOR</span>
-            </span>
-            <span className="hero-line-wrap">
-              <span className="hero-line hero-line-3">EVERYONE</span>
-            </span>
-          </h1>
+          <div className="vtx-container hero-grid">
+            <div className="hero-copy">
+              <h1 className="hero-headline">
+                <span className="hero-the">the</span>
+                <span className="hero-line">TICKETING</span>
+                <span className="hero-line">PLATFORM FOR</span>
+                <span className="hero-line">EVERYONE</span>
+              </h1>
+              <p className="hero-sub">
+                Discover live concerts, comedy, tech summits, and nightlife across Nigeria. Instant verified QR passes.
+              </p>
+              <div className="hero-actions">
+                <Link href="/events" className="pill-dark">
+                  EXPLORE EVENTS ↗
+                </Link>
+                <Link href={hostCtaHref} className="pill-outline">
+                  HOST AN EVENT
+                </Link>
+              </div>
+            </div>
 
-          <div className="halftone halftone-lime hero-halftone" aria-hidden="true" />
-
-          {/* Floating Featured Live Event Card */}
-          <article className="hero-ticket">
-            {featuredEvent ? (
-              <>
-                <div className="hero-ticket-row">
-                  {featuredEvent.cover_image_url ? (
-                    <Link href={`/events/${featuredEvent.slug || featuredEvent.id}`} className="shrink-0">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+            {/* Featured Live Event Card */}
+            <article className="hero-ticket">
+              {featuredEvent ? (
+                <>
+                  <div className="hero-ticket-badge">FEATURED EVENT</div>
+                  <Link
+                    href={`/events/${featuredEvent.slug || featuredEvent.id}`}
+                    className="hero-ticket-cover-wrap"
+                  >
+                    {featuredEvent.cover_image_url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={featuredEvent.cover_image_url}
                         alt={featuredEvent.title}
                         className="hero-ticket-img"
                       />
-                    </Link>
-                  ) : (
-                    <div className="hero-ticket-placeholder">LIVE</div>
-                  )}
-                  <div className="min-w-0">
+                    ) : (
+                      <div className="hero-ticket-placeholder">LIVE</div>
+                    )}
+                  </Link>
+                  <div className="hero-ticket-body">
                     <Link href={`/events/${featuredEvent.slug || featuredEvent.id}`}>
                       <h2 className="hero-ticket-title">{featuredEvent.title}</h2>
                     </Link>
                     <p className="hero-ticket-sub">
                       {featuredEvent.venue || featuredEvent.city || 'Lagos'} · {formatDate(featuredEvent.event_date)}
                     </p>
-                    <p className="hero-ticket-meta">
-                      {getEventSoldCount(featuredEvent)} sold ·{' '}
-                      {getEventMinPrice(featuredEvent) > 0
-                        ? `From ${formatNaira(getEventMinPrice(featuredEvent))}`
-                        : 'FREE'}
-                    </p>
+                    <div className="hero-ticket-meta">
+                      <span>{getEventSoldCount(featuredEvent)} sold</span>
+                      <span>
+                        {getEventMinPrice(featuredEvent) > 0
+                          ? `From ${formatNaira(getEventMinPrice(featuredEvent))}`
+                          : 'FREE'}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  className="pill-get-tickets"
-                  onClick={() => setCheckoutEvent(featuredEvent)}
-                >
-                  get tickets
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="hero-ticket-row">
-                  <div className="hero-ticket-placeholder">VYBETIX</div>
-                  <div>
+                  <Link
+                    href={`/events/${featuredEvent.slug || featuredEvent.id}`}
+                    className="pill-get-tickets"
+                  >
+                    GET TICKETS ↗
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <div className="hero-ticket-badge">VYBETIX LIVE</div>
+                  <div className="hero-ticket-placeholder hero-ticket-placeholder-lg">
+                    {isLoadingEvents ? 'LOADING...' : 'LIVE PASSES'}
+                  </div>
+                  <div className="hero-ticket-body">
                     <h2 className="hero-ticket-title">
-                      {isLoadingEvents ? 'LOADING LINEUP' : 'LIVE EVENTS'}
+                      {isLoadingEvents ? 'LOADING LINEUP' : 'VERIFIED EVENTS'}
                     </h2>
                     <p className="hero-ticket-sub">
                       {isLoadingEvents
                         ? 'Fetching live events...'
-                        : 'Verified passes across Nigeria'}
+                        : 'Browse upcoming shows and claim instant QR passes.'}
                     </p>
                   </div>
-                </div>
-                <Link href="/events" className="pill-get-tickets">
-                  browse events
-                </Link>
-              </>
-            )}
-          </article>
-
-          <div className="hero-trust">
-            <span>TRUSTED BY</span>
-            <div className="hero-trust-logos">
-              {trustCampuses.map((campus) => (
-                <span key={campus}>{campus}</span>
-              ))}
-            </div>
+                  <Link href="/events" className="pill-get-tickets">
+                    BROWSE EVENTS ↗
+                  </Link>
+                </>
+              )}
+            </article>
           </div>
         </section>
 
-        {/* Chapter 1: Categories */}
-        <section className="tickets-chapter" id="about">
-          <div className="tickets-grid">
-            <h2 className="tickets-heading">
-              vybetix
-              <br />
-              for all
-            </h2>
-            <div className="tickets-photo-wrap">
-              {chapterPhotoEvent?.cover_image_url ? (
-                <Link href={`/events/${chapterPhotoEvent.slug || chapterPhotoEvent.id}`} className="block w-full h-full">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={chapterPhotoEvent.cover_image_url}
-                    alt={chapterPhotoEvent.title}
-                    className="tickets-photo"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </Link>
-              ) : (
-                <div className="w-full h-full bg-[#1d3013] text-[#d7ef00] flex flex-col justify-between p-8">
-                  <span style={{ fontFamily: "var(--font-space-mono), 'Space Mono', monospace", fontSize: 12 }}>
-                    LIVE ACROSS NIGERIA
-                  </span>
-                  <span className="text-4xl uppercase tracking-tight leading-none">
-                    CONCERTS · COMEDY · TECH · NIGHTLIFE
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="halftone halftone-cream tickets-halftone" aria-hidden="true" />
-
-          <div className="category-list">
-            {LANDING_CATEGORIES.map((cat) => {
-              const count = realEvents.filter(
-                (e) => (e.category || '').toLowerCase() === cat.value
-              ).length;
-              return (
-                <div key={cat.value} className="category-item">
-                  <Link href={`/events?category=${cat.value}`} className="category-link">
-                    <span>{cat.label}</span>
-                    {count > 0 && <span className="category-count">{count} LIVE ↗</span>}
-                  </Link>
-                  <div className="category-rule" />
-                </div>
-              );
-            })}
-            <div className="tickets-shop-wrap">
-              <Link href="/events" className="pill-shop-now">
-                explore all events
+        {/* Live Events / Hot Drops */}
+        <section className="hot-drops" id="events">
+          <div className="vtx-container">
+            <div className="section-head">
+              <div>
+                <p className="section-kicker">ON SALE NOW</p>
+                <h2 className="hot-drops-heading">HOT DROPS</h2>
+              </div>
+              <Link href="/events" className="pill-lime">
+                VIEW ALL EVENTS ↗
               </Link>
             </div>
-          </div>
-        </section>
 
-        {/* Chapter 2: Sell your event */}
-        <section className="seller-chapter" id="seller" ref={sellerSectionRef}>
-          {sellerBgEvent?.cover_image_url && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              ref={sellerBgRef}
-              src={sellerBgEvent.cover_image_url}
-              alt={sellerBgEvent.title}
-              className="seller-bg"
-              loading="lazy"
-              decoding="async"
-            />
-          )}
-          <div className="seller-scrim" aria-hidden="true" />
-          <div className="halftone halftone-court seller-halftone" aria-hidden="true" />
-          <div className="seller-copy">
-            <h2 className="seller-headline">
-              SELL YOUR
-              <br />
-              EVENT ON
-              <br />
-              VYBETIX
-            </h2>
-            <p className="seller-sub">
-              Instant Paystack split payouts, fraud-proof HMAC QR passes, and offline-ready gate scanning for every venue.
-            </p>
-            <Link href={hostCtaHref} className="pill-shop-now">
-              host an event
-            </Link>
-          </div>
-        </section>
+            {isLoadingEvents ? (
+              <div className="drops-grid">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="drop-skeleton" />
+                ))}
+              </div>
+            ) : hotDrops.length > 0 ? (
+              <div className="drops-grid">
+                {hotDrops.map((event) => {
+                  const minPrice = getEventMinPrice(event);
+                  const soldCount = getEventSoldCount(event);
+                  const eventHref = `/events/${event.slug || event.id}`;
+                  return (
+                    <article key={event.id} className="drop-card">
+                      <Link href={eventHref} className="drop-cover-wrap">
+                        {event.cover_image_url ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={event.cover_image_url}
+                            alt={event.title}
+                            className="drop-cover"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <div className="drop-cover-fallback">{event.title}</div>
+                        )}
+                      </Link>
 
-        {/* Chapter 3: Hot Drops (Real Live Events) */}
-        <section className="hot-drops" id="hot-drops">
-          <div className="hot-drops-head">
-            <h2 className="hot-drops-heading">HOT DROPS</h2>
-            <Link href="/events" className="pill-shop-now">
-              view full lineup ↗
-            </Link>
-          </div>
-          <div className="halftone halftone-dark hot-drops-halftone" aria-hidden="true" />
-
-          {isLoadingEvents ? (
-            <div className="mt-16 text-sm uppercase tracking-widest text-[#f4f0e5]/60">
-              Loading live events...
-            </div>
-          ) : hotDrops.length > 0 ? (
-            <div className="drops-row">
-              {hotDrops.map((event) => {
-                const minPrice = getEventMinPrice(event);
-                const soldCount = getEventSoldCount(event);
-                const eventHref = `/events/${event.slug || event.id}`;
-                return (
-                  <article key={event.id} className="drop-card">
-                    <Link href={eventHref} className="drop-cover-wrap">
-                      {event.cover_image_url ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={event.cover_image_url}
-                          alt={event.title}
-                          className="drop-cover"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-[#1d3013] text-[#d7ef00] flex items-end p-5 text-2xl uppercase leading-none">
-                          {event.title}
+                      <div className="drop-body">
+                        <Link href={eventHref}>
+                          <h3 className="drop-title">{event.title}</h3>
+                        </Link>
+                        <p className="drop-sub">
+                          {event.venue || event.city || 'Nigeria'} · {formatDate(event.event_date)}
+                        </p>
+                        <div className="drop-stats">
+                          <span>{soldCount} sold</span>
+                          <span>{minPrice > 0 ? `From ${formatNaira(minPrice)}` : 'FREE'}</span>
                         </div>
-                      )}
-                    </Link>
+                      </div>
 
-                    <Link href={eventHref}>
-                      <h3 className="drop-title">{event.title}</h3>
-                    </Link>
-                    <p className="drop-sub">
-                      {event.venue || event.city || 'Nigeria'} · {formatDate(event.event_date)}
-                    </p>
-                    <div className="drop-stats">
-                      <span>{soldCount} sold</span>
-                      <span>{minPrice > 0 ? `From ${formatNaira(minPrice)}` : 'FREE'}</span>
-                    </div>
+                      <Link href={eventHref} className="drop-pill">
+                        GET TICKETS ↗
+                      </Link>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="empty-drops">
+                <p>No live events published yet.</p>
+                <Link href={hostCtaHref} className="pill-lime">
+                  BE THE FIRST TO HOST ↗
+                </Link>
+              </div>
+            )}
+          </div>
+        </section>
 
-                    <div className="drop-pill-wrap">
-                      <button
-                        type="button"
-                        className="drop-pill"
-                        onClick={() => setCheckoutEvent(event)}
-                      >
-                        get tickets
-                      </button>
-                    </div>
-                  </article>
+        {/* Categories */}
+        <section className="categories-band">
+          <div className="vtx-container categories-inner">
+            <div>
+              <p className="section-kicker-dark">EXPLORE BY VIBE</p>
+              <h2 className="categories-heading">VYBETIX FOR ALL</h2>
+            </div>
+            <div className="category-chips">
+              {LANDING_CATEGORIES.map((cat) => {
+                const count = realEvents.filter(
+                  (e) => (e.category || '').toLowerCase() === cat.value
+                ).length;
+                return (
+                  <Link
+                    key={cat.value}
+                    href={`/events?category=${cat.value}`}
+                    className="category-chip"
+                  >
+                    <span>{cat.label}</span>
+                    {count > 0 && <span className="category-chip-count">{count}</span>}
+                  </Link>
                 );
               })}
             </div>
-          ) : (
-            <div className="mt-16 p-8 rounded-2xl border border-white/15 bg-white/5 max-w-md">
-              <p className="text-[#f4f0e5] text-lg uppercase">No live events published yet.</p>
-              <Link href={hostCtaHref} className="pill-shop-now mt-5">
-                be the first to host ↗
+          </div>
+        </section>
+
+        {/* Organizer + Security Band */}
+        <section className="seller-band" id="organizers">
+          <div className="vtx-container seller-grid">
+            <div>
+              <p className="section-kicker-lime">FOR ORGANIZERS</p>
+              <h2 className="seller-headline">SELL YOUR EVENT ON VYBETIX</h2>
+              <p className="seller-sub">
+                Direct Paystack payouts, fraud-proof HMAC QR passes, and offline-ready gate scanning for every venue.
+              </p>
+              <Link href={hostCtaHref} className="pill-lime seller-cta">
+                HOST AN EVENT ↗
               </Link>
             </div>
-          )}
-        </section>
 
-        {/* Chapter 4: Safe and Secure */}
-        <section className="safety-band">
-          <div className="halftone halftone-dark safety-halftone" aria-hidden="true" />
-          <div className="safety-grid">
-            <h2 className="safety-heading">
-              safe and
-              <br />
-              secure
-            </h2>
-            <div className="safety-marks">
-              <div className="safety-item">
-                <svg className="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="9.5" cy="12" r="6" />
-                  <circle cx="14.5" cy="12" r="6" />
-                </svg>
-                <span className="safety-caption">TRUSTED</span>
+            <div className="trust-grid">
+              <div className="trust-card">
+                <span className="trust-tag">01</span>
+                <h3>TRUSTED PAYOUTS</h3>
+                <p>Automated Paystack settlements straight to your bank account.</p>
               </div>
-              <div className="safety-item">
-                <svg className="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 2.5l2.2 2.2 3.1-.4.7 3 2.8 1.5-1.1 2.9 1.1 2.9-2.8 1.5-.7 3-3.1-.4L12 21.5l-2.2-2.2-3.1.4-.7-3-2.8-1.5 1.1-2.9-1.1-2.9 2.8-1.5.7-3 3.1.4L12 2.5z" />
-                  <circle cx="12" cy="12" r="3.5" />
-                </svg>
-                <span className="safety-caption">VERIFIED</span>
+              <div className="trust-card">
+                <span className="trust-tag">02</span>
+                <h3>VERIFIED PASSES</h3>
+                <p>Signed HMAC QR tickets that prevent screenshots and duplicates.</p>
               </div>
-              <div className="safety-item">
-                <svg className="safety-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" />
-                  <circle cx="12" cy="12" r="5" />
-                  <circle cx="12" cy="12" r="1.5" />
-                </svg>
-                <span className="safety-caption">SECURE</span>
+              <div className="trust-card">
+                <span className="trust-tag">03</span>
+                <h3>OFFLINE GATE SCAN</h3>
+                <p>Check in attendees even when venue mobile network drops.</p>
               </div>
             </div>
           </div>
-        </section>
-
-        {/* Chapter 5: Community (Powered by Real Event Photos) */}
-        <section className="community" id="community">
-          <h2 className="community-statement">
-            JOIN THE
-            <br />
-            LARGEST
-            <br />
-            TICKETING
-            <br />
-            COMMUNITY
-            <br />
-            IN AFRICA
-          </h2>
-          <p className="community-copy">
-            We’re building a platform that connects event organizers and attendees across Nigeria. Whether you’re planning a concert, comedy night, or tech summit—Vybetix has you covered.
-          </p>
-          <div className="halftone halftone-lime community-halftone" aria-hidden="true" />
-
-          {collageEvents.length > 0 && (
-            <div className="collage">
-              {collageEvents.map((ev, idx) => (
-                <Link
-                  key={ev.id}
-                  href={`/events/${ev.slug || ev.id}`}
-                  className={`collage-sq collage-${idx + 1}`}
-                  aria-label={ev.title}
-                >
-                  {ev.cover_image_url ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={ev.cover_image_url}
-                      alt={ev.title}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#1d3013] text-[#d7ef00] p-4 flex items-end text-sm uppercase">
-                      {ev.title}
-                    </div>
-                  )}
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Contact Band */}
-        <section className="contact-band" id="contact">
-          <h2 className="contact-heading">contact us</h2>
-          <div className="social-bar">
-            <a href="https://instagram.com/vybetix" target="_blank" rel="noopener noreferrer" className="social-link">
-              instagram
-            </a>
-            <a href="https://x.com/vybetix" target="_blank" rel="noopener noreferrer" className="social-link">
-              twitter / x
-            </a>
-            <a href="mailto:hello@vybetix.com" className="social-link">
-              hello@vybetix.com
-            </a>
-          </div>
-          <div className="halftone halftone-dark contact-halftone" aria-hidden="true" />
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="site-footer">
-        <div className="footer-grid">
-          <div className="footer-wordmark">
-            vybetix
-            <br />
-            for all
+      <footer className="site-footer" id="contact">
+        <div className="vtx-container footer-inner">
+          <div className="footer-brand">
+            <span className="footer-wordmark">vybetix</span>
+            <span className="footer-copy">© {new Date().getFullYear()} Vybetix Platforms Ltd.</span>
           </div>
-          <div className="footer-col">
+          <div className="footer-links">
             <Link href="/events" className="footer-link">
-              EXPLORE EVENTS
+              EVENTS
             </Link>
             <Link href={hostCtaHref} className="footer-link">
-              HOST AN EVENT
+              HOST
             </Link>
             <Link href="/tickets" className="footer-link">
               MY TICKETS
             </Link>
-          </div>
-          <div className="footer-col">
-            <Link href="/login" className="footer-link">
-              SIGN IN
-            </Link>
-            <Link href="/register" className="footer-link">
-              CREATE ACCOUNT
-            </Link>
-            <Link href="/forgot-password" className="footer-link">
-              RESET PASSWORD
-            </Link>
-          </div>
-          <div className="footer-col">
-            <span className="footer-link">
-              © {new Date().getFullYear()}
-              <br />
-              VYBETIX PLATFORMS LTD.
-            </span>
+            <a href="mailto:hello@vybetix.com" className="footer-link">
+              HELLO@VYBETIX.COM
+            </a>
           </div>
         </div>
       </footer>
-
-      {/* Real Live Paystack Checkout Modal */}
-      {checkoutEvent && (
-        <CheckoutModal
-          isOpen={Boolean(checkoutEvent)}
-          onClose={() => setCheckoutEvent(null)}
-          event={checkoutEvent}
-        />
-      )}
     </div>
   );
 }
