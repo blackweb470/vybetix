@@ -3,70 +3,44 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useState, Suspense, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '../../../hooks/useAuth';
 import { useToast } from '../../../components/ui/toast';
-import { api } from '../../../lib/api';
 import Link from 'next/link';
 
-interface Bank {
-  name: string;
-  code: string;
-}
-
 function RegisterContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { register, isRegistering, isAuthenticated, user } = useAuth();
   const { toast } = useToast();
-  const redirectUrl = searchParams.get('redirect') || '';
+
+  const rawRedirect = searchParams.get('redirect') || '';
+  const redirectUrl = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
   const roleParam = searchParams.get('role');
 
   useEffect(() => {
     if (isAuthenticated && user) {
       let dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/tickets';
-      if (user.role === 'organizer' || user.role === 'admin') dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/dashboard';
-      if (user.role === 'gate_staff') dest = '/scan';
+      if (user.role === 'admin') dest = '/admin';
+      else if (user.role === 'organizer') dest = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/dashboard';
+      else if (user.role === 'gate_staff') dest = '/scan';
       window.location.href = dest;
     }
   }, [isAuthenticated, user, redirectUrl]);
 
+  const [role, setRole] = useState<'buyer' | 'organizer'>(roleParam === 'organizer' ? 'organizer' : 'buyer');
+  const [fullName, setFullName] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [role, setRole] = useState<'buyer' | 'organizer'>(roleParam === 'organizer' ? 'organizer' : 'buyer');
-  const [businessName, setBusinessName] = useState('');
-  const [bankName, setBankName] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [accountName, setAccountName] = useState('');
-  const [banks, setBanks] = useState<Bank[]>([]);
 
   useEffect(() => {
-    if (roleParam === 'organizer') {
-      setRole('organizer');
-    }
+    if (roleParam === 'organizer') setRole('organizer');
   }, [roleParam]);
-
-  useEffect(() => {
-    if (role === 'organizer') {
-      const fetchBanks = async () => {
-        try {
-          const { data } = await api.get('/api/payments/banks');
-          if (data.success) {
-            setBanks(data.data);
-          }
-        } catch (error) {
-          console.error('Error fetching banks:', error);
-        }
-      };
-      fetchBanks();
-    }
-  }, [role]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,7 +57,7 @@ function RegisterContent() {
 
     setIsSubmitting(true);
     try {
-      let normalizedPhone = '+2348000000000';
+      let normalizedPhone = '';
       if (phone?.trim()) {
         let d = phone.replace(/\D/g, '');
         if (d.startsWith('234')) d = d.slice(3);
@@ -92,24 +66,23 @@ function RegisterContent() {
       }
 
       await register({
-        email,
+        email: email.trim(),
         password,
-        fullName,
-        phone: normalizedPhone,
+        fullName: fullName.trim(),
+        phone: normalizedPhone || '+2348000000000',
         role,
-        business_name: role === 'organizer' ? businessName || fullName : undefined,
-        bank_name: role === 'organizer' ? bankName : undefined,
-        account_number: role === 'organizer' ? accountNumber : undefined,
-        account_name: role === 'organizer' ? accountName : undefined,
+        business_name: role === 'organizer' ? businessName.trim() || fullName.trim() : undefined,
       });
 
       toast({
         title: 'Account created!',
-        description: 'Welcome to Vybetix! Taking you to your dashboard.',
+        description:
+          role === 'organizer'
+            ? 'Welcome to Vybetix! You can add your payout bank anytime in Profile.'
+            : 'Welcome to Vybetix! Taking you to your Ticket Vault.',
         variant: 'success',
       });
 
-      // Send each role to their appropriate home
       let target = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/tickets';
       if (role === 'organizer') target = redirectUrl && redirectUrl !== '/' ? redirectUrl : '/dashboard';
       window.location.href = target;
@@ -123,131 +96,188 @@ function RegisterContent() {
     }
   };
 
-  const isOrg = role === 'organizer';
+  const monoStyle = { fontFamily: "var(--font-space-mono), 'Space Mono', monospace" };
+  const serifStyle = { fontFamily: "var(--font-instrument-serif), 'Instrument Serif', serif" };
 
   return (
-    <div className="min-h-screen bg-[#10100f] text-[#f1ede4] font-['DM_Sans',sans-serif] selection:bg-[#ff5a24] selection:text-[#10100f]">
-      <div className="wrap auth-wrap py-8">
-        <div className="auth-layout">
-          {/* Left Story Panel */}
-          <aside
-            className="auth-story"
-            style={{ backgroundImage: `url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=1200')` }}
+    <div
+      className="min-h-screen w-full bg-[#d7ef00] text-[#23251d] flex flex-col justify-between overflow-x-hidden"
+      style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
+    >
+      {/* 76px Lime Header matching Landing Page */}
+      <header className="h-[76px] px-5 sm:px-9 flex items-center justify-between relative z-10">
+        <Link href="/" className="text-[26px] sm:text-[28px] tracking-[-1px] text-[#23251d] leading-none">
+          vybetix
+        </Link>
+        <nav className="flex items-center gap-5 sm:gap-7" style={monoStyle}>
+          <Link href="/events" className="text-[12px] sm:text-[13px] uppercase text-[#23251d] hover:underline">
+            EVENTS
+          </Link>
+          <Link
+            href="/login"
+            className="text-[12px] sm:text-[13px] uppercase text-[#23251d] border border-[#333333] rounded-[30px] px-4 sm:px-5 py-2 leading-none hover:bg-[#23251d] hover:text-[#d7ef00] transition-colors"
           >
-            <div className="auth-story-top">VYBETIX / YOUR NEXT CHAPTER</div>
-            <div className="auth-story-copy">
-              <span className="floweyebrow">THE GOOD PART STARTS HERE</span>
-              <h2>
-                {isOrg ? (
-                  <>
-                    YOU MAKE<br />
-                    THE NIGHT.<br />
-                    WE MAKE<br />
-                    THE WAY.
-                  </>
-                ) : (
-                  <>
-                    MORE NIGHTS.<br />
-                    MORE STORIES.<br />
-                    MORE YOU.
-                  </>
-                )}
-              </h2>
-              <p>
-                {isOrg
-                  ? 'From the first announcement to the final encore. Give your next event a home.'
-                  : 'Discover the music, the people, and the plans that make showing up worth it.'}
-              </p>
-            </div>
-            <div className="auth-story-foot">
-              <span>REAL LIFE. FULL VOLUME.</span>
-              <span>01 / THE NEXT SCENE</span>
-            </div>
-          </aside>
+            SIGN IN
+          </Link>
+        </nav>
+      </header>
 
-          {/* Right Form Panel */}
-          <section className="auth-panel">
-            <Link className="auth-back" href="/#explore">
-              ← Back to events
-            </Link>
+      {/* Main Lime Hero Canvas + Floating #fff9ed Create Account Card */}
+      <main className="relative flex-1 flex items-center px-5 sm:px-9 py-10 sm:py-12">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[8%] top-[10%] w-[380px] h-[340px] opacity-40"
+          style={{
+            backgroundImage: 'radial-gradient(circle, #9db000 1px, transparent 1px)',
+            backgroundSize: '8px 8px',
+          }}
+        />
 
-            <div className="auth-heading">
-              <div className="floweyebrow">JOIN THE VYBE</div>
-              <h1 tabIndex={-1}>Create your account.</h1>
-              <p>
-                Already part of the crowd?{' '}
-                <Link href="/login">Sign in ↗</Link>
-              </p>
-            </div>
-
-            <form id="auth-form" autoComplete="off" onSubmit={handleSubmit}>
-              <div id="auth-fields">
-                {/* Role Switcher */}
-                <fieldset className="auth-role">
-                  <legend>I’m here to</legend>
-                  <label>
-                    <input
-                      type="radio"
-                      name="accountrole"
-                      value="buyer"
-                      checked={role === 'buyer'}
-                      onChange={() => setRole('buyer')}
-                    />
-                    <span>
-                      Discover events<small>Find your next great night</small>
+        <div className="mx-auto max-w-[1360px] w-full grid grid-cols-1 lg:grid-cols-[1.05fr_470px] gap-10 lg:gap-14 items-center relative z-10">
+          {/* Left Editorial Display Headline */}
+          <div>
+            <span className="text-xs sm:text-sm uppercase tracking-wider block mb-3 text-[#23251d]" style={monoStyle}>
+              {role === 'organizer' ? 'FOR ORGANIZERS & HOSTS' : 'JOIN VYBETIX'}
+            </span>
+            <h1 className="text-[58px] sm:text-[98px] xl:text-[132px] leading-[0.86] tracking-[-0.045em] uppercase font-normal text-[#23251d]">
+              {role === 'organizer' ? (
+                <>
+                  <span className="inline-block">
+                    <span className="block text-right italic font-normal text-[36px] sm:text-[58px] xl:text-[72px] leading-none mb-1" style={serifStyle}>
+                      sell
                     </span>
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="accountrole"
-                      value="organizer"
-                      checked={role === 'organizer'}
-                      onChange={() => setRole('organizer')}
-                    />
-                    <span>
-                      Organize events<small>Bring your people together</small>
+                    YOUR
+                  </span>
+                  <br />
+                  EVENTS ON
+                  <br />
+                  VYBETIX
+                </>
+              ) : (
+                <>
+                  <span className="inline-block">
+                    <span className="block text-right italic font-normal text-[36px] sm:text-[58px] xl:text-[72px] leading-none mb-1" style={serifStyle}>
+                      tickets
                     </span>
-                  </label>
-                </fieldset>
+                    FOR
+                  </span>
+                  <br />
+                  EVERYONE
+                </>
+              )}
+            </h1>
+            <p className="mt-6 text-base sm:text-lg text-[#23251d]/80 max-w-md leading-snug">
+              {role === 'organizer'
+                ? 'Launch events in minutes with automatic Paystack split payouts, HMAC QR security, and zero-signal gate scanning.'
+                : 'Discover concerts, comedy nights, tech events, and festivals across Nigeria with instant verified passes.'}
+            </p>
+          </div>
 
-                <label className="auth-label" htmlFor="auth-name">
-                  Full name
+          {/* Right Floating #fff9ed Create Account Card */}
+          <div className="w-full rounded-[18px] bg-[#fff9ed] text-[#23251d] p-7 sm:p-8 shadow-[0_24px_60px_rgba(35,37,29,0.16)]">
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-[#24261e]">
+              <div>
+                <span className="text-[11px] uppercase text-[#59594e] block" style={monoStyle}>
+                  GET STARTED
+                </span>
+                <h2 className="text-[28px] leading-[1.05] tracking-[-1px] uppercase text-[#272722] mt-1">
+                  CREATE ACCOUNT
+                </h2>
+              </div>
+              <Link
+                href="/login"
+                className="text-[11px] uppercase border border-[#333333] rounded-[20px] px-3 py-1.5 text-[#23251d] hover:bg-[#23251d] hover:text-[#d7ef00] transition-colors shrink-0"
+                style={monoStyle}
+              >
+                SIGN IN ↗
+              </Link>
+            </div>
+
+            {/* Role Toggle */}
+            <div className="grid grid-cols-2 gap-2.5 mt-5" style={monoStyle}>
+              <button
+                type="button"
+                onClick={() => setRole('buyer')}
+                className={`p-3 rounded-xl border text-left transition-colors ${
+                  role === 'buyer'
+                    ? 'bg-[#20211f] text-[#d9ed00] border-[#20211f]'
+                    : 'bg-[#f5f0e6] text-[#23251d] border-[#24261e]/25 hover:border-[#23251d]'
+                }`}
+              >
+                <span className="text-xs uppercase block font-bold">ATTENDEE</span>
+                <span className="text-[10px] opacity-75 block mt-0.5">Buy &amp; hold passes</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole('organizer')}
+                className={`p-3 rounded-xl border text-left transition-colors ${
+                  role === 'organizer'
+                    ? 'bg-[#20211f] text-[#d9ed00] border-[#20211f]'
+                    : 'bg-[#f5f0e6] text-[#23251d] border-[#24261e]/25 hover:border-[#23251d]'
+                }`}
+              >
+                <span className="text-xs uppercase block font-bold">ORGANIZER</span>
+                <span className="text-[10px] opacity-75 block mt-0.5">Host &amp; sell events</span>
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="reg-name" className="text-[11px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
+                  FULL NAME
                 </label>
                 <input
-                  className="auth-input"
-                  id="auth-name"
+                  id="reg-name"
                   type="text"
-                  placeholder="Your Name"
-                  maxLength={60}
+                  required
+                  placeholder="e.g. Samuel Adebayo"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  required
+                  className="w-full h-11 rounded-xl border border-[#24261e]/30 bg-[#f5f0e6] px-4 text-sm text-[#23251d] placeholder-[#59594e]/60 focus:border-[#23251d] focus:outline-none"
                 />
+              </div>
 
-                <label className="auth-label" htmlFor="auth-email">
-                  Email address
+              {role === 'organizer' && (
+                <div>
+                  <label htmlFor="reg-biz" className="text-[11px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
+                    BRAND / ORGANIZATION NAME
+                  </label>
+                  <input
+                    id="reg-biz"
+                    type="text"
+                    placeholder="e.g. Lagos Live Collective"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    className="w-full h-11 rounded-xl border border-[#24261e]/30 bg-[#f5f0e6] px-4 text-sm text-[#23251d] placeholder-[#59594e]/60 focus:border-[#23251d] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="reg-email" className="text-[11px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
+                  EMAIL ADDRESS
                 </label>
                 <input
-                  className="auth-input"
-                  id="auth-email"
+                  id="reg-email"
                   type="email"
+                  required
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  required
+                  className="w-full h-11 rounded-xl border border-[#24261e]/30 bg-[#f5f0e6] px-4 text-sm text-[#23251d] placeholder-[#59594e]/60 focus:border-[#23251d] focus:outline-none"
                 />
+              </div>
 
-                <label className="auth-label" htmlFor="auth-phone">
-                  Phone number
+              <div>
+                <label htmlFor="reg-phone" className="text-[11px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
+                  PHONE NUMBER (OPTIONAL)
                 </label>
-                <div className="flex items-center bg-[#25261f] border border-[#393a32] focus-within:border-[#ff5a24] rounded-md transition-colors">
-                  <span className="px-3 py-3 text-xs font-bold text-[#ff5a24] bg-[#1a1b15] border-r border-[#393a32] select-none tracking-wider rounded-l-md">
+                <div className="flex items-center rounded-xl border border-[#24261e]/30 bg-[#f5f0e6] overflow-hidden focus-within:border-[#23251d]">
+                  <span className="px-3 text-xs text-[#59594e] border-r border-[#24261e]/20" style={monoStyle}>
                     +234
                   </span>
                   <input
-                    className="w-full bg-transparent text-[#f1ede4] px-3.5 py-3 text-sm outline-none placeholder-[#7a7265]"
-                    id="auth-phone"
+                    id="reg-phone"
                     type="tel"
                     maxLength={10}
                     placeholder="801 234 5678"
@@ -258,117 +288,91 @@ function RegisterContent() {
                       val = val.replace(/^0+/, '');
                       setPhone(val);
                     }}
+                    className="w-full h-11 bg-transparent px-3 text-sm text-[#23251d] placeholder-[#59594e]/60 focus:outline-none"
                   />
                 </div>
-
-                {isOrg && (
-                  <>
-                    <label className="auth-label" htmlFor="auth-business">
-                      Brand or Organization Name
-                    </label>
-                    <input
-                      className="auth-input"
-                      id="auth-business"
-                      type="text"
-                      placeholder="e.g. Mainland BlockParty"
-                      value={businessName}
-                      onChange={(e) => setBusinessName(e.target.value)}
-                    />
-                  </>
-                )}
-
-                <label className="auth-label" htmlFor="auth-password">
-                  Password
-                </label>
-                <div className="auth-password">
-                  <input
-                    className="auth-input"
-                    id="auth-password"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="At least 8 characters"
-                    minLength={8}
-                    maxLength={100}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="password-toggle"
-                    aria-controls="auth-password"
-                    aria-label="Show password"
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-
-                <label className="auth-label" htmlFor="auth-confirm">
-                  Confirm password
-                </label>
-                <div className="auth-password">
-                  <input
-                    className="auth-input"
-                    id="auth-confirm"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="Repeat your password"
-                    minLength={8}
-                    maxLength={100}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="password-toggle"
-                    aria-controls="auth-confirm"
-                    aria-label="Show confirmation password"
-                    aria-pressed={showConfirmPassword}
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  >
-                    {showConfirmPassword ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-
-                <label className="auth-consent">
-                  <input type="checkbox" required />
-                  <span>I agree to the Terms of Service &amp; Community Guidelines.</span>
-                </label>
-
-                <button
-                  className="btn auth-submit"
-                  type="submit"
-                  disabled={isRegistering || isSubmitting}
-                  style={{
-                    opacity: (isRegistering || isSubmitting) ? 0.75 : 1,
-                    cursor: (isRegistering || isSubmitting) ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  {(isRegistering || isSubmitting) ? (
-                    <span className="flex items-center justify-center gap-2 w-full">
-                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-current inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      <span>Creating account...</span>
-                    </span>
-                  ) : (
-                    <>
-                      <span>Create account</span>{' '}
-                      <span className="arrow">↗</span>
-                    </>
-                  )}
-                </button>
               </div>
-            </form>
 
-            <div className="auth-bottom">
-              VYBETIX / STARRING YOU. DIRECTED BY THE NIGHT.
-            </div>
-          </section>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="reg-pw" className="text-[11px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
+                    PASSWORD
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="reg-pw"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      placeholder="8+ chars"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full h-11 rounded-xl border border-[#24261e]/30 bg-[#f5f0e6] px-3.5 pr-12 text-sm text-[#23251d] focus:border-[#23251d] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] uppercase text-[#59594e]"
+                      style={monoStyle}
+                    >
+                      {showPassword ? 'HIDE' : 'SHOW'}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="reg-cpw" className="text-[11px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
+                    CONFIRM
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="reg-cpw"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      placeholder="Repeat"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full h-11 rounded-xl border border-[#24261e]/30 bg-[#f5f0e6] px-3.5 pr-12 text-sm text-[#23251d] focus:border-[#23251d] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] uppercase text-[#59594e]"
+                      style={monoStyle}
+                    >
+                      {showConfirmPassword ? 'HIDE' : 'SHOW'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isRegistering || isSubmitting}
+                className="mt-2 w-full h-[58px] rounded-[30px] bg-[#20211f] text-[#d9ed00] hover:text-[#fff9ed] text-[13px] uppercase tracking-wider transition-colors disabled:opacity-55"
+                style={monoStyle}
+              >
+                {isRegistering || isSubmitting ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
+      </main>
+
+      {/* Bottom Forest Green Trust Bar */}
+      <footer className="bg-[#1d3013] text-[#f4f0e5] px-5 sm:px-9 py-5">
+        <div
+          className="mx-auto max-w-[1360px] flex flex-wrap items-center justify-between gap-4 text-[11px] uppercase tracking-wider"
+          style={monoStyle}
+        >
+          <span>SAFE AND SECURE · VYBETIX</span>
+          <div className="flex items-center gap-6">
+            <span>TRUSTED</span>
+            <span>VERIFIED</span>
+            <span>SECURE</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -377,8 +381,8 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#10100f] flex items-center justify-center p-6 text-[#f1ede4]">
-          <div className="flower" />
+        <div className="min-h-screen bg-[#d7ef00] flex items-center justify-center text-[#23251d] text-xs uppercase">
+          Loading...
         </div>
       }
     >

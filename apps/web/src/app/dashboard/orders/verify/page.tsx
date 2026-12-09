@@ -1,15 +1,14 @@
 'use client';
 
 import React, { useEffect, useState, useRef, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { api } from '../../../../lib/api';
-import { Disc, CheckCircle2, AlertTriangle, ArrowRight, Mail, Ticket, QrCode, Compass, Sparkles } from 'lucide-react';
+import { Disc, CheckCircle2, AlertTriangle, Mail, QrCode, Compass } from 'lucide-react';
 import { useAuthStore } from '../../../../store/authStore';
 import Link from 'next/link';
 
 function OrderVerifyContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const reference = searchParams.get('reference') || searchParams.get('trxref');
   const { token } = useAuthStore();
 
@@ -47,8 +46,12 @@ function OrderVerifyContent() {
         setStatus('success');
         setMessage(
           token
-            ? (isFree ? 'Your free admission pass has been claimed and added to your Ticket Vault!' : 'Your admission pass has been confirmed and added to your Ticket Vault!')
-            : (isFree ? 'Free passes confirmed! Your permanent admission passes with QR codes are ready.' : 'Payment confirmed! Your permanent admission passes with QR codes are ready.')
+            ? isFree
+              ? 'Your free admission pass has been added to your Ticket Vault!'
+              : 'Your admission pass has been confirmed and added to your Ticket Vault!'
+            : isFree
+              ? 'Free passes confirmed! Your permanent QR passes are ready below.'
+              : 'Payment confirmed! Your permanent QR passes are ready below.'
         );
 
         if (token) {
@@ -57,115 +60,95 @@ function OrderVerifyContent() {
           }, 3500);
         }
       } catch (err: any) {
-        console.error('Verification error:', err);
         setStatus('error');
         setMessage(
           err.response?.data?.message ||
-          'Failed to verify transaction status. Please check your email or contact support.'
+            'Failed to verify transaction status. Please retry or check your email.'
         );
       }
     }
 
     verifyPayment();
-  }, [reference, router, token, retryCount]);
+  }, [reference, token, retryCount]);
+
+  const monoStyle = { fontFamily: "var(--font-space-mono), 'Space Mono', monospace" };
 
   return (
-    <div className="w-full min-h-screen bg-[#161713] font-['DM_Sans',sans-serif] text-[#161713] flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-[#ff5a24] selection:text-[#161713]">
-      
-      {/* COLLECTIBLE ORDER CONFIRMATION CARD */}
-      <div className="w-full max-w-md bg-[#f4f1e9] rounded-3xl border-2 border-[#161713] shadow-[8px_8px_0px_#161713] p-6 sm:p-8 text-center flex flex-col items-center gap-5">
-        
-        {/* Top Kicker */}
-        <div className="text-[10px] font-black uppercase tracking-wider text-[#ff5a24]">
-          VYBETIX ✳ TRANSACTION RECEIPT
-        </div>
+    <div
+      className="w-full min-h-[85vh] bg-[#1d3013] text-[#23251d] flex flex-col items-center justify-center p-5 sm:p-8"
+      style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
+    >
+      <div className="w-full max-w-[460px] rounded-[18px] bg-[#fff9ed] border border-[#24261e]/20 p-7 sm:p-9 shadow-2xl flex flex-col items-center text-center gap-5">
+        <span className="text-[11px] uppercase tracking-wider text-[#59594e]" style={monoStyle}>
+          VYBETIX / ORDER CONFIRMATION
+        </span>
 
-        {/* Status Graphic */}
         {status === 'verifying' && (
-          <div className="flex flex-col items-center gap-3 my-2">
-            <Disc className="h-12 w-12 text-[#ff5a24] animate-spin" />
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#737568]">
-              Confirming order details...
-            </span>
+          <div className="w-16 h-16 rounded-full bg-[#d7ef00] text-[#23251d] flex items-center justify-center">
+            <Disc className="h-8 w-8 animate-spin" />
           </div>
         )}
-
         {status === 'success' && (
-          <div className="w-16 h-16 rounded-2xl bg-[#c4db59] text-[#161713] border-2 border-[#161713] shadow-[3px_3px_0px_#161713] flex items-center justify-center my-1">
-            <Sparkles className="h-8 w-8 text-[#161713]" />
+          <div className="w-16 h-16 rounded-full bg-[#1d3013] text-[#d7ef00] flex items-center justify-center">
+            <CheckCircle2 className="h-8 w-8" />
           </div>
         )}
-
         {status === 'error' && (
-          <div className="w-16 h-16 rounded-2xl bg-[#ff5a24] text-[#f4f1e9] border-2 border-[#161713] shadow-[3px_3px_0px_#161713] flex items-center justify-center my-1">
-            <AlertTriangle className="h-8 w-8 text-[#161713]" />
+          <div className="w-16 h-16 rounded-full bg-red-100 text-red-700 flex items-center justify-center">
+            <AlertTriangle className="h-8 w-8" />
           </div>
         )}
 
-        {/* Heading */}
         <div>
-          <h2 className="font-['Barlow_Condensed',Impact,sans-serif] font-black uppercase text-3xl sm:text-4xl tracking-tight text-[#161713] leading-none">
-            {status === 'verifying' && 'VERIFYING ORDER'}
-            {status === 'success' && 'YOU ARE IN! BE THERE.'}
-            {status === 'error' && 'TRANSACTION ISSUE'}
-          </h2>
-          <p className="text-[10px] font-mono font-bold text-[#737568] uppercase mt-2">
-            REF: #{reference || 'N/A'}
-          </p>
+          <h1 className="text-3xl uppercase tracking-tight text-[#23251d]">
+            {status === 'verifying'
+              ? 'Verifying payment'
+              : status === 'success'
+                ? 'You’re in!'
+                : 'Verification pending'}
+          </h1>
+          <p className="text-sm text-[#59594e] mt-2 leading-relaxed">{message}</p>
         </div>
 
-        {/* Message */}
-        <p className="text-xs text-[#606257] leading-relaxed max-w-xs font-medium">
-          {message}
-        </p>
-
-        {/* Perforated Tear Notch with Barcode */}
-        <div className="vyb-tear w-full my-1">
-          <div className="vyb-barcode" />
-          <span className="text-[7px] font-mono font-bold tracking-widest text-[#737568]">CONFIRMED</span>
-        </div>
-
-        {/* Actions */}
         {status === 'success' && (
           <div className="w-full flex flex-col gap-2.5 pt-2">
-            {tickets.length > 0 && (
-              <div className="flex flex-col gap-2">
-                {tickets.map((t, idx) => (
-                  <Link
-                    key={t.id || idx}
-                    href={`/tickets/view?id=${t.id}&token=${encodeURIComponent(t.qr_token || '')}`}
-                    className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#ff5a24] hover:bg-[#e04a1a] text-[#161713] text-xs font-black uppercase tracking-wider transition-all border-2 border-[#161713] shadow-[3px_3px_0px_#161713]"
-                  >
-                    <QrCode className="h-4 w-4 shrink-0" />
-                    <span className="truncate">
-                      {tickets.length > 1
-                        ? `VIEW PASS #${idx + 1}${t.holder_name ? ` — ${t.holder_name}` : ''} ↗`
-                        : 'VIEW ENTRY PASS NOW ↗'}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
+            {tickets.map((t, idx) => (
+              <Link
+                key={t.id || idx}
+                href={`/tickets/view?id=${t.id}&token=${encodeURIComponent(t.qr_token || '')}`}
+                className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-full bg-[#20211f] text-[#d9ed00] hover:text-[#fff9ed] text-xs uppercase tracking-wider transition-colors"
+                style={monoStyle}
+              >
+                <QrCode className="h-4 w-4 shrink-0" />
+                <span className="truncate">
+                  {tickets.length > 1
+                    ? `VIEW PASS #${idx + 1}${t.holder_name ? ` — ${t.holder_name}` : ''} ↗`
+                    : 'VIEW ENTRY PASS NOW ↗'}
+                </span>
+              </Link>
+            ))}
 
             {token ? (
               <Link
                 href="/tickets"
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#161713] hover:bg-[#25261f] text-[#f4f1e9] text-xs font-black uppercase tracking-wider transition-all border border-[#161713]"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#d7ef00] text-[#23251d] text-xs uppercase tracking-wider"
+                style={monoStyle}
               >
                 Open Ticket Vault ↗
               </Link>
             ) : (
-              <div className="flex flex-col gap-2 pt-1 text-center">
-                <span className="text-[11px] text-[#606257] flex items-center justify-center gap-1.5 font-medium">
-                  <Mail className="h-3.5 w-3.5 text-[#ff5a24]" />
+              <div className="flex flex-col gap-2 pt-1">
+                <span className="text-xs text-[#59594e] flex items-center justify-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 text-[#1d3013]" />
                   A permanent copy of your pass was emailed to you.
                 </span>
                 <Link
                   href="/events"
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-transparent hover:bg-[#e9e6dd] text-[#161713] text-xs font-black uppercase tracking-wider transition-all border border-[#161713] mt-1"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-full border border-[#24261e]/30 text-[#23251d] text-xs uppercase tracking-wider mt-1"
+                  style={monoStyle}
                 >
-                  <Compass className="h-3.5 w-3.5 text-[#ff5a24]" />
-                  Explore More Vybes ↗
+                  <Compass className="h-3.5 w-3.5" />
+                  Explore More Events ↗
                 </Link>
               </div>
             )}
@@ -178,34 +161,35 @@ function OrderVerifyContent() {
               <button
                 type="button"
                 onClick={handleRetry}
-                className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#ff5a24] hover:bg-[#e04a1a] text-[#161713] text-xs font-black uppercase tracking-wider transition-all border-2 border-[#161713] shadow-[3px_3px_0px_#161713]"
+                className="w-full py-3.5 px-4 rounded-full bg-[#20211f] text-[#d9ed00] text-xs uppercase tracking-wider"
+                style={monoStyle}
               >
-                Retry Verification ↺
+                RETRY VERIFICATION ↺
               </button>
             )}
             <Link
               href="/events"
-              className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-[#161713] text-[#f4f1e9] text-xs font-black uppercase tracking-wider transition-all"
+              className="w-full py-3 px-4 rounded-full border border-[#24261e]/30 text-[#23251d] text-xs uppercase tracking-wider"
+              style={monoStyle}
             >
-              Return to Events ↗
+              RETURN TO EVENTS ↗
             </Link>
           </div>
         )}
-
       </div>
-
     </div>
   );
 }
 
 export default function OrderVerifyPage() {
   return (
-    <Suspense fallback={
-      <div className="w-full min-h-screen bg-[#161713] text-[#f4f1e9] flex flex-col items-center justify-center p-6 font-['DM_Sans',sans-serif]">
-        <Disc className="h-10 w-10 text-[#ff5a24] animate-spin mb-4" />
-        <span className="text-xs font-black uppercase tracking-widest text-[#a7a89e]">Verifying Order...</span>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="w-full min-h-screen bg-[#1d3013] text-[#d7ef00] flex items-center justify-center text-xs uppercase">
+          Verifying Order...
+        </div>
+      }
+    >
       <OrderVerifyContent />
     </Suspense>
   );

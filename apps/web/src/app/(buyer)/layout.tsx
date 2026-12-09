@@ -42,9 +42,9 @@ export default function BuyerLayout({ children }: { children: React.ReactNode })
   // Show loading spinner while mounting or while role check is pending
   if (!mounted || !isAuthenticated || !user || !BUYER_ROLES.includes(user.role)) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center bg-[#0D0D0D] py-36">
-        <Disc className="h-10 w-10 text-[#E8441A] animate-spin" />
-        <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mt-4">
+      <div className="flex-1 flex flex-col items-center justify-center bg-[#f5f0e6] py-36">
+        <Disc className="h-9 w-9 text-[#23251d] animate-spin" />
+        <span className="text-[11px] font-bold uppercase tracking-widest text-[#59594e] mt-4">
           Authorizing Session...
         </span>
       </div>

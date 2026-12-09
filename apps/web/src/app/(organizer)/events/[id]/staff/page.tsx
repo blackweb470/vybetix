@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -90,7 +90,7 @@ export default function EventStaffPage() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#08080C] font-outfit text-zinc-100">
+    <div className="w-full min-h-screen bg-[#242222] font-outfit text-zinc-100">
       {/* Header */}
       <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-6 py-6 sticky top-0 z-30">
         <div className="mx-auto max-w-4xl flex items-center gap-4">
@@ -102,7 +102,7 @@ export default function EventStaffPage() {
               {event?.title ? `Event Configuration · ${event.title}` : 'Event Configuration'}
             </p>
             <h1 className="text-xl sm:text-2xl font-black text-white font-syne uppercase tracking-tight flex items-center gap-2">
-              <Users className="h-6 w-6 text-[#E8441A]" />
+              <Users className="h-6 w-6 text-[#d7ef00]" />
               Manage Gate Team
             </h1>
           </div>
@@ -115,7 +115,7 @@ export default function EventStaffPage() {
         <div className="p-6 rounded-2xl border border-zinc-900 bg-zinc-950/30">
           <div className="mb-6">
             <h2 className="text-lg font-black text-white font-syne uppercase tracking-tight mb-2 flex items-center gap-2">
-              <Plus className="h-5 w-5 text-[#E8441A]" />
+              <Plus className="h-5 w-5 text-[#d7ef00]" />
               Invite Team Member
             </h2>
             <p className="text-xs text-zinc-400">
@@ -137,7 +137,7 @@ export default function EventStaffPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="e.g. staff@example.com"
-                  className="w-full bg-[#0D0D0D] border border-zinc-800 rounded-xl py-3 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-[#E8441A] focus:ring-1 focus:ring-[#E8441A] transition-all"
+                  className="w-full bg-[#0D0D0D] border border-zinc-800 rounded-xl py-3 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-[#d7ef00] focus:ring-1 focus:ring-[#d7ef00] transition-all"
                   required
                 />
               </div>
@@ -145,7 +145,7 @@ export default function EventStaffPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#E8441A] hover:brightness-110 text-white text-xs font-black uppercase tracking-widest transition-all shadow-md shadow-[#E8441A]/15 disabled:opacity-50 disabled:cursor-not-allowed h-[46px]"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#d7ef00] hover:opacity-90 text-[#23251d] text-xs font-black uppercase tracking-widest transition-all shadow-md shadow-[#d7ef00]/15 disabled:opacity-50 disabled:cursor-not-allowed h-[46px]"
             >
               {isSubmitting ? (
                 <Disc className="h-4 w-4 animate-spin" />
@@ -167,7 +167,7 @@ export default function EventStaffPage() {
           
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-16 gap-4 border border-zinc-900 border-dashed rounded-3xl">
-              <Disc className="h-8 w-8 text-[#E8441A] animate-spin" />
+              <Disc className="h-8 w-8 text-[#d7ef00] animate-spin" />
               <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Loading team...</span>
             </div>
           ) : staff.length === 0 ? (

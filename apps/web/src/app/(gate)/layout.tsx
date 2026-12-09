@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
@@ -36,8 +36,8 @@ export default function GateLayout({ children }: { children: React.ReactNode }) 
   if (!mounted || !isAuthenticated || (user?.role !== 'organizer' && user?.role !== 'admin' && user?.role !== 'gate_staff')) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-[#0D0D0D] py-36">
-        <Disc className="h-10 w-10 text-[#E8441A] animate-spin" />
-        <span className="text-xxs font-bold uppercase tracking-widest text-zinc-550 mt-4">
+        <Disc className="h-10 w-10 text-[#d7ef00] animate-spin" />
+        <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400 mt-4">
           Authorizing Gate Credentials...
         </span>
       </div>

@@ -1,3 +1,5 @@
+'use client';
+
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
@@ -8,9 +10,6 @@ interface DropdownMenuProps {
   className?: string;
 }
 
-/**
- * Premium custom dropdown menu overlay tracking clicks outside to close automatically.
- */
 export function DropdownMenu({ trigger, children, align = 'right', className }: DropdownMenuProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -21,26 +20,26 @@ export function DropdownMenu({ trigger, children, align = 'right', className }: 
         setIsOpen(false);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsOpen(false);
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   return (
     <div className="relative inline-block text-left" ref={containerRef}>
-      {/* Dynamic Keyframes Injector */}
       <style>{`
         @keyframes dropdown-slide-down {
-          from {
-            opacity: 0;
-            transform: scale(0.96) translateY(-8px);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1) translateY(0);
-          }
+          from { opacity: 0; transform: scale(0.97) translateY(-6px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
         }
         .animate-dropdown-in {
-          animation: dropdown-slide-down 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          animation: dropdown-slide-down 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
       `}</style>
 
@@ -52,7 +51,7 @@ export function DropdownMenu({ trigger, children, align = 'right', className }: 
         <div
           onClick={() => setIsOpen(false)}
           className={cn(
-            'absolute mt-2.5 w-60 rounded-2xl border border-zinc-800 bg-[#0A0A0E]/95 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] focus:outline-none z-50 font-outfit overflow-hidden animate-dropdown-in',
+            'absolute mt-2 w-60 rounded-2xl border border-white/15 bg-[#242222] shadow-[0_20px_50px_rgba(0,0,0,0.45)] focus:outline-none z-50 overflow-hidden animate-dropdown-in',
             align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left',
             className
           )}
@@ -75,8 +74,9 @@ export function DropdownMenuItem({ children, onClick, className, ...props }: Dro
     <button
       type="button"
       onClick={onClick}
+      style={{ transform: 'none', fontFamily: "var(--font-space-mono), 'Space Mono', monospace" }}
       className={cn(
-        'flex w-full items-center rounded-lg px-3.5 py-2.5 text-xs font-black uppercase tracking-wider text-zinc-400 hover:bg-zinc-900/60 hover:text-white hover:translate-x-0.5 transition-all duration-200 text-left font-outfit focus:outline-none',
+        'flex w-full items-center rounded-xl px-3.5 py-2.5 text-[11px] uppercase tracking-wider text-[#f4f0e5]/85 hover:bg-white/10 hover:text-[#d7ef00] transition-colors text-left focus:outline-none',
         className
       )}
       {...props}
@@ -85,4 +85,3 @@ export function DropdownMenuItem({ children, onClick, className, ...props }: Dro
     </button>
   );
 }
-

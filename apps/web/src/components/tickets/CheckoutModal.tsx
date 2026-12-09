@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { TicketTier, EventDetail } from '../../types';
+import { EventDetail } from '../../types';
 import { usePurchaseTicket } from '../../hooks/useTickets';
 import { formatNaira, formatDate } from '../../lib/utils';
 import { openPaystackCheckout } from '../../lib/paystack';
 import { api } from '../../lib/api';
 import { useToast } from '../ui/toast';
 import { useAuth } from '../../hooks/useAuth';
-import { X, Minus, Plus, ShieldCheck, Zap, ChevronRight } from 'lucide-react';
+import { Minus, Plus, ShieldCheck, Zap } from 'lucide-react';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -21,7 +21,6 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
   const { toast } = useToast();
   const purchaseMutation = usePurchaseTicket();
   const [isPaystackLoading, setIsPaystackLoading] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   const availableTiers = event.ticket_tiers || event.tiers || [];
   const [selectedTierId, setSelectedTierId] = useState<string | null>(
@@ -32,32 +31,41 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
     { name: user?.full_name || '', email: user?.email || '', phone: user?.phone || '' },
   ]);
 
+  // Reset tier selection when event changes
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    const tiers = event.ticket_tiers || event.tiers || [];
+    setSelectedTierId(tiers.length > 0 ? tiers[0].id : null);
+    setQuantity(1);
+  }, [event.id]);
 
-  // Lock scroll when open
+  // Lock scroll & support Escape key when open
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
+    if (!isOpen) {
       document.body.style.overflow = '';
+      return;
     }
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   const handleQuantityChange = (newQty: number) => {
-    setQuantity(newQty);
+    const clamped = Math.max(1, newQty);
+    setQuantity(clamped);
     setAttendees((prev) => {
       const updated = [...prev];
-      if (newQty > prev.length) {
-        for (let i = prev.length; i < newQty; i++) {
+      if (clamped > prev.length) {
+        for (let i = prev.length; i < clamped; i++) {
           updated.push({ name: '', email: '', phone: '' });
         }
       } else {
-        updated.splice(newQty);
+        updated.splice(clamped);
       }
       return updated;
     });
@@ -73,6 +81,7 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
   const baseAmountKobo = activeTier ? activeTier.price * quantity : 0;
   const platformFeeKobo = baseAmountKobo > 0 ? 10000 : 0;
   const totalAmountKobo = baseAmountKobo + platformFeeKobo;
+  const maxRemaining = activeTier ? Math.max(1, activeTier.quantity - (activeTier.sold || 0)) : 5;
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,19 +91,18 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
       return;
     }
 
-    const incompleteAttendee = attendees.find((a) => !a.name || !a.email || !a.phone);
+    const incompleteAttendee = attendees.find((a) => !a.name.trim() || !a.email.trim() || !a.phone.trim());
     if (incompleteAttendee) {
       toast({ title: 'Missing details', description: 'Please complete all attendee registration details', variant: 'destructive' });
       return;
     }
 
-    // Normalize phone before validation
     const normalizedAttendees = attendees.map((a) => {
       let phone = a.phone.replace(/[\s\-]/g, '');
       if (phone.startsWith('0')) phone = '+234' + phone.slice(1);
       else if (phone.startsWith('234') && !phone.startsWith('+')) phone = '+' + phone;
       else if (!phone.startsWith('+')) phone = '+234' + phone;
-      return { ...a, phone };
+      return { name: a.name.trim(), email: a.email.trim(), phone };
     });
 
     const invalidPhone = normalizedAttendees.find((a) => !/^\+234[789][01]\d{8}$/.test(a.phone));
@@ -107,6 +115,7 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
       setIsPaystackLoading(true);
       const orderSession = await purchaseMutation.mutateAsync({
         tierId: selectedTierId,
+        eventId: event.id,
         quantity,
         attendees: normalizedAttendees,
       });
@@ -135,7 +144,7 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
         reference: orderSession.reference,
         accessCode: orderSession.accessCode,
         authorizationUrl: orderSession.authorizationUrl,
-        onSuccess: async (transaction) => {
+        onSuccess: async () => {
           try {
             toast({ title: 'Verifying payment...', description: 'Confirming order with Paystack gateway...', variant: 'info' });
             await api.get(`/api/payments/verify/${orderSession.reference}`);
@@ -161,191 +170,188 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
 
   if (!isOpen) return null;
 
-  const coverImage = event.cover_image_url || (event as any).image_url;
   const isLoading = purchaseMutation.isPending || isPaystackLoading;
+  const monoStyle = { fontFamily: "var(--font-space-mono), 'Space Mono', monospace" };
 
   return (
-    <div className="fixed inset-0 z-50 flex font-['DM_Sans',sans-serif]">
-      {/* Backdrop */}
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#242222]/75 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="checkout-modal-title"
+      onClick={onClose}
+      style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
+    >
       <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-      />
-
-      {/* Drawer panel — slides in from right */}
-      <div
-        className="relative ml-auto w-full max-w-md h-full bg-[#10100f] border-l-2 border-[#ff5a24] flex flex-col overflow-hidden shadow-2xl"
-        style={{ animation: 'slideInRight 0.28s cubic-bezier(0.22,1,0.36,1)' }}
+        className="w-full max-w-[490px] max-h-[90vh] flex flex-col rounded-[18px] bg-[#fff9ed] text-[#23251d] shadow-2xl overflow-hidden border border-[#24261e]/15"
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* ── Top bar ── */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-[#2a2b25]">
-          <div>
-            <span className="text-[9px] font-black uppercase tracking-widest text-[#ff5a24]">
-              VYBETIX ✳ CHECKOUT
+        {/* Top Header */}
+        <div className="px-6 pt-6 pb-4 border-b border-[#24261e]/15 flex items-start justify-between gap-4 shrink-0">
+          <div className="min-w-0">
+            <span className="text-[11px] uppercase tracking-wider text-[#59594e] block" style={monoStyle}>
+              INSTANT E-TICKET · {formatDate(event.event_date)}
             </span>
+            <h3
+              id="checkout-modal-title"
+              className="text-[26px] leading-[1.05] tracking-[-1px] uppercase text-[#23251d] mt-1.5 line-clamp-2"
+            >
+              {event.title}
+            </h3>
+            <p className="text-sm text-[#59594e] mt-1 truncate">
+              {event.venue || event.city || 'Lagos'}, Nigeria
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close checkout"
-            className="w-8 h-8 rounded-full border border-[#2a2b25] flex items-center justify-center text-[#a7a89e] hover:text-white hover:border-[#ff5a24] transition-all"
+            className="shrink-0 rounded-full border border-[#333333] px-3.5 py-1.5 text-[11px] uppercase text-[#23251d] hover:bg-[#23251d] hover:text-[#d7ef00] transition-colors"
+            style={monoStyle}
           >
-            <X className="h-4 w-4" />
+            CLOSE
           </button>
         </div>
 
-        {/* ── Scrollable body ── */}
-        <div className="flex-1 overflow-y-auto">
-
-          {/* Event identity strip */}
-          <div
-            className="relative h-32 bg-[#1a1b15] overflow-hidden"
-            style={coverImage ? { backgroundImage: `url(${coverImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-[#10100f] via-black/40 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 px-6 pb-4">
-              <h2 className="font-black text-white text-xl uppercase tracking-tight leading-tight line-clamp-1" style={{ fontFamily: "'Barlow Condensed', Impact, sans-serif" }}>
-                {event.title}
-              </h2>
-              <p className="text-[10px] text-[#a7a89e] font-bold uppercase tracking-wider mt-0.5">
-                {event.city && `${event.city.toUpperCase()} · `}{formatDate(event.event_date)}
-              </p>
-            </div>
-          </div>
-
-          <form id="checkout-form" onSubmit={handleCheckout} className="px-6 pt-6 pb-32 flex flex-col gap-6">
-
-            {/* ── Tier selection ── */}
-            <div className="flex flex-col gap-2">
-              <span className="text-[9px] font-black uppercase tracking-widest text-[#737568]">
-                Choose Tier
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+          <form id="checkout-form" onSubmit={handleCheckout} className="space-y-6">
+            {/* 1. Ticket Tier Selector */}
+            <div>
+              <span className="text-[11px] uppercase tracking-wider text-[#59594e] block mb-2.5" style={monoStyle}>
+                01 / SELECT TICKET TIER
               </span>
-              <div className="flex flex-col gap-2">
-                {availableTiers.map((tier) => {
-                  const isSelected = tier.id === selectedTierId;
-                  const soldCount = tier.sold || 0;
-                  const isSoldOut = soldCount >= tier.quantity;
-                  const remaining = tier.quantity - soldCount;
-
-                  return (
-                    <button
-                      key={tier.id}
-                      type="button"
-                      disabled={isSoldOut}
-                      onClick={() => { setSelectedTierId(tier.id); handleQuantityChange(1); }}
-                      className={`group flex items-center justify-between p-4 rounded-2xl border-2 text-left transition-all disabled:opacity-40 disabled:cursor-not-allowed ${isSelected
-                          ? 'border-[#ff5a24] bg-[#ff5a24]/8'
-                          : 'border-[#2a2b25] bg-[#1a1b15] hover:border-[#393a32]'
+              {availableTiers.length === 0 ? (
+                <p className="text-sm text-[#59594e]">No ticket tiers available for this event.</p>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {availableTiers.map((tier) => {
+                    const isSelected = selectedTierId === tier.id;
+                    const soldCount = tier.sold || 0;
+                    const remaining = Math.max(0, tier.quantity - soldCount);
+                    const isSoldOut = remaining === 0;
+                    return (
+                      <button
+                        key={tier.id}
+                        type="button"
+                        disabled={isSoldOut}
+                        onClick={() => setSelectedTierId(tier.id)}
+                        className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border text-left transition-all disabled:opacity-45 disabled:cursor-not-allowed ${
+                          isSelected
+                            ? 'border-[#23251d] bg-[#d7ef00]/35'
+                            : 'border-[#24261e]/20 bg-[#f5f0e6]/60 hover:border-[#23251d]'
                         }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {/* Radio dot */}
-                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${isSelected ? 'border-[#ff5a24]' : 'border-[#393a32]'
-                          }`}>
-                          {isSelected && <div className="w-2 h-2 rounded-full bg-[#ff5a24]" />}
-                        </div>
-                        <div>
-                          <span className="font-black text-white text-sm uppercase tracking-tight block" style={{ fontFamily: "'Barlow Condensed', Impact, sans-serif" }}>
+                      >
+                        <div className="min-w-0">
+                          <span className="text-base uppercase tracking-tight text-[#23251d] block font-bold">
                             {tier.name}
                           </span>
-                          <span className="text-[10px] text-[#737568] font-medium">
+                          <span className="text-[11px] text-[#59594e] block mt-0.5" style={monoStyle}>
                             {isSoldOut
-                              ? `Sold out · ${soldCount} sold`
-                              : `${soldCount} sold · ${remaining} left${tier.description ? ' · ' + tier.description : ''}`}
+                              ? `SOLD OUT · ${soldCount} SOLD`
+                              : `${soldCount} SOLD · ${remaining} LEFT`}
                           </span>
+                          {tier.description && (
+                            <span className="text-xs text-[#59594e] block mt-0.5 line-clamp-1">
+                              {tier.description}
+                            </span>
+                          )}
                         </div>
-                      </div>
-                      <span className="font-black text-lg text-white" style={{ fontFamily: "'Barlow Condensed', Impact, sans-serif" }}>
-                        {tier.price === 0 ? 'FREE' : formatNaira(tier.price)}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span className="text-base font-bold text-[#23251d] shrink-0" style={monoStyle}>
+                          {tier.price === 0 ? 'FREE' : formatNaira(tier.price)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 2. Quantity */}
+            <div className="flex items-center justify-between py-4 border-y border-[#24261e]/20">
+              <div>
+                <span className="text-[11px] uppercase tracking-wider text-[#23251d] block" style={monoStyle}>
+                  QUANTITY
+                </span>
+                <span className="text-xs text-[#59594e]">Up to 5 passes per checkout</span>
+              </div>
+              <div className="flex items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={() => handleQuantityChange(quantity - 1)}
+                  disabled={quantity <= 1}
+                  aria-label="Decrease quantity"
+                  className="w-9 h-9 rounded-full border border-[#333333] flex items-center justify-center text-[#23251d] hover:bg-[#23251d] hover:text-[#d7ef00] disabled:opacity-35 transition-colors"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="text-base min-w-[24px] text-center font-bold" style={monoStyle}>
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleQuantityChange(Math.min(5, maxRemaining, quantity + 1))}
+                  disabled={quantity >= Math.min(5, maxRemaining)}
+                  aria-label="Increase quantity"
+                  className="w-9 h-9 rounded-full border border-[#333333] flex items-center justify-center text-[#23251d] hover:bg-[#23251d] hover:text-[#d7ef00] disabled:opacity-35 transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 
-            {/* ── Quantity ── */}
-            {activeTier && (
-              <div className="flex items-center justify-between bg-[#1a1b15] border border-[#2a2b25] rounded-2xl px-4 py-3">
-                <span className="text-xs font-black uppercase tracking-widest text-[#f1ede4]">Passes</span>
-                <div className="flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => handleQuantityChange(Math.max(1, quantity - 1))}
-                    className="w-9 h-9 rounded-xl bg-[#2a2b25] hover:bg-[#ff5a24] text-white font-black flex items-center justify-center transition-all"
-                  >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="font-black text-2xl text-white w-6 text-center" style={{ fontFamily: "'Barlow Condensed', Impact, sans-serif" }}>
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleQuantityChange(Math.min(5, activeTier.quantity - (activeTier.sold || 0), quantity + 1))}
-                    className="w-9 h-9 rounded-xl bg-[#2a2b25] hover:bg-[#ff5a24] text-white font-black flex items-center justify-center transition-all"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* ── Attendee forms ── */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#ff5a24] shrink-0" />
-                <span className="text-[10px] font-bold text-[#a7a89e] uppercase tracking-wider">
-                  Gate QR codes delivered to each email below
-                </span>
-              </div>
-
+            {/* 3. Attendee Details */}
+            <div className="space-y-4">
+              <span className="text-[11px] uppercase tracking-wider text-[#59594e] block" style={monoStyle}>
+                02 / ATTENDEE DETAILS {quantity > 1 ? `(${quantity} PASSES)` : ''}
+              </span>
               {attendees.map((attendee, index) => (
-                <div key={index} className="bg-[#1a1b15] border border-[#2a2b25] rounded-2xl p-4 flex flex-col gap-3">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-[#ff5a24]">
-                    Attendee {index + 1}{index === 0 && quantity > 1 ? ' (Primary)' : ''}
-                  </span>
-
-                  {/* Name */}
+                <div
+                  key={index}
+                  className="p-4 rounded-xl border border-[#24261e]/15 bg-[#f5f0e6]/70 space-y-3"
+                >
+                  {quantity > 1 && (
+                    <span className="text-[10px] uppercase text-[#1d3013] font-bold block" style={monoStyle}>
+                      PASS #{index + 1}
+                    </span>
+                  )}
                   <div>
-                    <label className="text-[9px] font-bold uppercase tracking-wider text-[#737568] block mb-1.5">
+                    <label className="text-[10px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
                       Full Name
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Alex Morgan"
                       required
+                      placeholder="e.g. Tunde Bakare"
                       value={attendee.name}
                       onChange={(e) => updateAttendee(index, 'name', e.target.value)}
-                      className="w-full bg-[#10100f] border border-[#393a32] rounded-xl px-3 py-2.5 text-sm text-[#f1ede4] font-medium placeholder-[#4a4b43] focus:outline-none focus:border-[#ff5a24] transition-colors"
+                      className="w-full h-10 rounded-lg border border-[#24261e]/25 bg-[#fff9ed] px-3 text-sm text-[#23251d] placeholder-[#59594e]/60 focus:border-[#23251d] focus:outline-none"
                     />
                   </div>
-
-                  {/* Email */}
                   <div>
-                    <label className="text-[9px] font-bold uppercase tracking-wider text-[#737568] block mb-1.5">
+                    <label className="text-[10px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
                       Email (Pass Delivery)
                     </label>
                     <input
                       type="email"
-                      placeholder="alex@example.com"
                       required
+                      placeholder="you@example.com"
                       value={attendee.email}
                       onChange={(e) => updateAttendee(index, 'email', e.target.value)}
-                      className="w-full bg-[#10100f] border border-[#393a32] rounded-xl px-3 py-2.5 text-sm text-[#f1ede4] font-medium placeholder-[#4a4b43] focus:outline-none focus:border-[#ff5a24] transition-colors"
+                      className="w-full h-10 rounded-lg border border-[#24261e]/25 bg-[#fff9ed] px-3 text-sm text-[#23251d] placeholder-[#59594e]/60 focus:border-[#23251d] focus:outline-none"
                     />
                   </div>
-
-                  {/* Phone */}
                   <div>
-                    <label className="text-[9px] font-bold uppercase tracking-wider text-[#737568] block mb-1.5">
+                    <label className="text-[10px] uppercase text-[#59594e] block mb-1" style={monoStyle}>
                       Phone Number
                     </label>
-                    <div className="flex items-center bg-[#10100f] border border-[#393a32] rounded-xl px-3 py-2.5 focus-within:border-[#ff5a24] transition-colors">
-                      <span className="text-xs font-bold text-[#737568] mr-2 shrink-0">+234</span>
+                    <div className="flex items-center rounded-lg border border-[#24261e]/25 bg-[#fff9ed] overflow-hidden focus-within:border-[#23251d]">
+                      <span className="px-3 text-xs text-[#59594e] border-r border-[#24261e]/15" style={monoStyle}>
+                        +234
+                      </span>
                       <input
                         type="tel"
-                        placeholder="801 234 5678"
                         required
+                        placeholder="801 234 5678"
                         value={attendee.phone.replace(/^\+234/, '').replace(/^0+/, '')}
                         onChange={(e) => {
                           let numeric = e.target.value.replace(/\D/g, '');
@@ -353,35 +359,36 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
                           numeric = numeric.replace(/^0+/, '');
                           updateAttendee(index, 'phone', numeric ? `+234${numeric}` : '');
                         }}
-                        className="w-full bg-transparent text-sm text-[#f1ede4] font-medium placeholder-[#4a4b43] focus:outline-none"
+                        className="w-full h-10 bg-transparent px-3 text-sm text-[#23251d] placeholder-[#59594e]/60 focus:outline-none"
                       />
                     </div>
                   </div>
                 </div>
               ))}
             </div>
-
           </form>
         </div>
 
-        {/* ── Sticky footer ── */}
-        <div className="absolute bottom-0 left-0 right-0 bg-[#10100f] border-t-2 border-[#ff5a24] px-6 py-5">
-          {/* Price breakdown */}
+        {/* Sticky Footer */}
+        <div className="px-6 py-4 bg-[#f5f0e6] border-t border-[#24261e]/20 shrink-0">
           {activeTier && baseAmountKobo > 0 && (
-            <div className="space-y-1.5 mb-3 text-[11px] font-bold text-[#737568]">
-              <div className="flex items-center justify-between">
-                <span>{quantity}x {activeTier.name}</span>
+            <div className="space-y-1 mb-2.5 text-[11px] uppercase text-[#59594e]" style={monoStyle}>
+              <div className="flex justify-between">
+                <span>
+                  {quantity}x {activeTier.name}
+                </span>
                 <span>{formatNaira(baseAmountKobo)}</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex justify-between">
                 <span>Service Fee</span>
                 <span>{formatNaira(platformFeeKobo)}</span>
               </div>
             </div>
           )}
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-black uppercase tracking-widest text-[#a7a89e]">Total Due</span>
-            <span className="font-black text-3xl text-white leading-none" style={{ fontFamily: "'Barlow Condensed', Impact, sans-serif" }}>
+
+          <div className="flex items-center justify-between mb-3.5" style={monoStyle}>
+            <span className="text-xs uppercase text-[#23251d]">TOTAL</span>
+            <span className="text-xl font-bold text-[#23251d]">
               {totalAmountKobo === 0 ? 'FREE' : formatNaira(totalAmountKobo)}
             </span>
           </div>
@@ -389,36 +396,31 @@ export default function CheckoutModal({ isOpen, onClose, event }: CheckoutModalP
           <button
             type="submit"
             form="checkout-form"
-            disabled={isLoading}
-            className="w-full flex items-center justify-center gap-2 py-4 px-6 rounded-2xl bg-[#ff5a24] hover:brightness-110 text-[#10100f] text-sm font-black uppercase tracking-wider transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={isLoading || availableTiers.length === 0}
+            className="w-full h-[54px] rounded-full bg-[#20211f] text-[#d9ed00] hover:text-[#fff9ed] text-[13px] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors disabled:opacity-55 disabled:cursor-not-allowed"
+            style={monoStyle}
           >
             {isLoading ? (
               <>
-                <span className="w-4 h-4 border-2 border-[#10100f]/30 border-t-[#10100f] rounded-full animate-spin" />
-                Connecting...
+                <span className="w-4 h-4 border-2 border-[#d9ed00]/30 border-t-[#d9ed00] rounded-full animate-spin" />
+                <span>CONNECTING...</span>
               </>
             ) : totalAmountKobo === 0 ? (
               <>
                 <Zap className="h-4 w-4" />
-                CLAIM FREE PASSES ↗
+                <span>CLAIM FREE PASSES</span>
               </>
             ) : (
-              <>
-                PAY WITH PAYSTACK
-                <ChevronRight className="h-4 w-4" />
-              </>
+              <span>PAY {formatNaira(totalAmountKobo)} WITH PAYSTACK</span>
             )}
           </button>
+
+          <p className="mt-2.5 text-[10px] uppercase text-[#1d3013] flex items-center justify-center gap-1.5" style={monoStyle}>
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>VERIFIED PAYSTACK · INSTANT HMAC QR PASS</span>
+          </p>
         </div>
       </div>
-
-      {/* Slide-in keyframe */}
-      <style>{`
-        @keyframes slideInRight {
-          from { transform: translateX(100%); opacity: 0; }
-          to   { transform: translateX(0);    opacity: 1; }
-        }
-      `}</style>
     </div>
   );
 }

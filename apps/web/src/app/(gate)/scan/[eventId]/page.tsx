@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -383,7 +383,7 @@ export default function GateScannerPage() {
   const circumference = 2 * Math.PI * 40;
 
   return (
-    <div className="w-full min-h-screen bg-[#08080C] font-outfit text-zinc-100">
+    <div className="w-full min-h-screen bg-[#242222] font-outfit text-zinc-100">
 
       {/* Sticky header */}
       <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-6 py-5 sticky top-0 z-30">
@@ -413,14 +413,14 @@ export default function GateScannerPage() {
             {/* Scanner card */}
             <div className="rounded-2xl border border-zinc-900 bg-zinc-950/40 backdrop-blur-xl p-6 sm:p-8 relative overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="w-64 h-64 rounded-full bg-[#E8441A]/5 blur-[80px]" />
+                <div className="w-64 h-64 rounded-full bg-[#d7ef00]/5 blur-[80px]" />
               </div>
 
               <div className="relative z-10 flex flex-col gap-6">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <QrCode className="h-5 w-5 text-[#E8441A]" />
-                    <span className="text-[10px] font-black text-[#E8441A] uppercase tracking-widest">Gate Check-In Console</span>
+                    <QrCode className="h-5 w-5 text-[#d7ef00]" />
+                    <span className="text-[10px] font-black text-[#d7ef00] uppercase tracking-widest">Gate Check-In Console</span>
                   </div>
                   <div className="flex bg-zinc-900 rounded-lg p-1">
                     <button
@@ -452,7 +452,7 @@ export default function GateScannerPage() {
                         <button
                           type="button"
                           onClick={() => { setCameraError(null); setScanMode('manual'); }}
-                          className="mt-1 px-4 py-2 rounded-xl bg-[#E8441A] text-white text-[10px] font-black uppercase tracking-widest"
+                          className="mt-1 px-4 py-2 rounded-xl bg-[#d7ef00] text-[#23251d] text-[10px] font-black uppercase tracking-widest"
                         >
                           Switch to Manual Mode
                         </button>
@@ -476,7 +476,7 @@ export default function GateScannerPage() {
                     )}
                     {validating && (
                       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-10">
-                        <Disc className="h-8 w-8 text-[#E8441A] animate-spin" />
+                        <Disc className="h-8 w-8 text-[#d7ef00] animate-spin" />
                       </div>
                     )}
                   </div>
@@ -489,13 +489,13 @@ export default function GateScannerPage() {
                         placeholder="Paste full base64 HMAC token from scanned QR code..."
                         value={qrInput}
                         onChange={e => setQrInput(e.target.value)}
-                        className="w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#E8441A] focus:outline-none focus:ring-2 focus:ring-[#E8441A]/20 transition-all font-mono resize-none"
+                        className="w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#d7ef00] focus:outline-none focus:ring-2 focus:ring-[#d7ef00]/20 transition-all font-mono resize-none"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={validating}
-                      className="h-12 w-full rounded-xl bg-[#E8441A] hover:brightness-110 active:scale-[0.98] text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-[#E8441A]/20 transition-all disabled:opacity-60"
+                      className="h-12 w-full rounded-xl bg-[#d7ef00] hover:opacity-90 active:scale-[0.98] text-[#23251d] text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg shadow-[#d7ef00]/20 transition-all disabled:opacity-60"
                     >
                       {validating ? <Disc className="h-4 w-4 animate-spin" /> : <><QrCode className="h-4 w-4" />Validate Entry</>}
                     </button>
@@ -569,7 +569,7 @@ export default function GateScannerPage() {
           <div className="rounded-2xl border border-zinc-900 bg-zinc-950/40 backdrop-blur-xl p-6 sticky top-24">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-[#E8441A]" />
+                <Activity className="h-4 w-4 text-[#d7ef00]" />
                 <span className="text-xs font-black text-white uppercase tracking-widest">Live Stats</span>
               </div>
               <button onClick={fetchStats} className="p-1.5 rounded-lg border border-zinc-800 hover:border-zinc-700 text-zinc-500 hover:text-white transition-all">
@@ -578,7 +578,7 @@ export default function GateScannerPage() {
             </div>
 
             {statsLoading ? (
-              <div className="flex justify-center py-12"><Disc className="h-8 w-8 text-[#E8441A] animate-spin" /></div>
+              <div className="flex justify-center py-12"><Disc className="h-8 w-8 text-[#d7ef00] animate-spin" /></div>
             ) : stats ? (
               <div className="flex flex-col gap-4">
                 <div className="pb-3 border-b border-zinc-900">
@@ -643,7 +643,7 @@ export default function GateScannerPage() {
                 type="button"
                 onClick={() => preloadOfflineRoster(false)}
                 disabled={preloadingRoster || isOffline}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-zinc-800 bg-zinc-900/60 hover:border-[#E8441A] hover:text-white text-zinc-300 text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-zinc-800 bg-zinc-900/60 hover:border-[#d7ef00] hover:text-white text-zinc-300 text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50"
               >
                 {preloadingRoster ? <Disc className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                 {offlineRosterCount > 0 ? 'Refresh Offline Roster' : 'Preload Guest List'}

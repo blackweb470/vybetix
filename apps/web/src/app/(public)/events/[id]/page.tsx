@@ -1,211 +1,299 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
 import React, { useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { useEvent, useEvents } from '../../../../hooks/useEvents';
-import CheckoutModal from '../../../../components/tickets/CheckoutModal';
-import { formatNaira, formatDate } from '../../../../lib/utils';
-import { useToast } from '../../../../components/ui/toast';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useEvent } from '../../../../hooks/useEvents';
+import { formatNaira, formatDate } from '../../../../lib/utils';
+import CheckoutModal from '../../../../components/tickets/CheckoutModal';
+import { ShieldCheck, Calendar, MapPin, Ticket, ArrowLeft } from 'lucide-react';
 
 export default function EventDetailPage() {
   const params = useParams();
-  const router = useRouter();
-  const { toast } = useToast();
+  const id = params?.id as string;
 
-  const id = (params?.id as string) || '';
-  const { data: event, isLoading: isLoadingSingle, error } = useEvent(id);
-  const { data: allEvents = [] } = useEvents();
+  const { data: currentEvent, isLoading, error } = useEvent(id);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
-  // If id is an index like 0, 1 or a slug, resolve from live events list
-  const currentEvent = React.useMemo(() => {
-    if (event) return event;
-    if (!allEvents || allEvents.length === 0) return null;
-    const byId = allEvents.find((e) => e.id === id);
-    if (byId) return byId;
-    const bySlug = allEvents.find((e) => e.slug === id);
-    if (bySlug) return bySlug;
-    const num = Number(id);
-    if (!isNaN(num) && allEvents[num]) return allEvents[num];
-    return null;
-  }, [event, allEvents, id]);
-
-  const isLoading = isLoadingSingle && !currentEvent;
+  const monoStyle = { fontFamily: "var(--font-space-mono), 'Space Mono', monospace" };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#10100f] text-[#f1ede4] font-['DM_Sans',sans-serif] flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-sm tracking-widest uppercase opacity-70 mb-4">VYBETIX / EVENT VERIFICATION</p>
-          <h2 className="text-2xl font-bold mb-4">Loading real event details…</h2>
-          <div className="w-8 h-8 border-2 border-[#ff5a24] border-t-transparent rounded-full animate-spin mx-auto" />
-        </div>
+      <div
+        className="w-full min-h-screen bg-[#f5f0e6] text-[#23251d] flex flex-col items-center justify-center p-8"
+        style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
+      >
+        <div className="w-8 h-8 rounded-full border-2 border-[#23251d]/20 border-t-[#23251d] animate-spin mb-4" />
+        <p className="text-xs uppercase tracking-widest text-[#59594e]" style={monoStyle}>
+          Loading event details...
+        </p>
       </div>
     );
   }
 
-  if (!currentEvent) {
+  if (error || !currentEvent) {
     return (
-      <div className="min-h-screen bg-[#10100f] text-[#f1ede4] font-['DM_Sans',sans-serif] flex items-center justify-center px-4">
-        <div className="max-w-md w-full text-center border border-[#262624] p-8 rounded-lg bg-[#181816]">
-          <p className="text-xs uppercase tracking-widest text-[#ff5a24] font-bold mb-2">404 / NOT FOUND</p>
-          <h1 className="text-2xl font-black mb-3">Event Not Found</h1>
-          <p className="text-sm opacity-70 mb-6">
-            The event you are looking for does not exist in our live database or may have been unlisted.
-          </p>
-          <Link href="/events" className="btn inline-flex justify-center w-full">
-            Browse All Events ↗
-          </Link>
-        </div>
+      <div
+        className="w-full min-h-screen bg-[#f5f0e6] text-[#23251d] flex flex-col items-center justify-center p-8 text-center"
+        style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
+      >
+        <span className="text-xs uppercase text-[#59594e]" style={monoStyle}>
+          404 / EVENT NOT FOUND
+        </span>
+        <h1 className="text-4xl sm:text-6xl uppercase tracking-tight mt-2">
+          We couldn’t find that event.
+        </h1>
+        <p className="text-sm text-[#59594e] mt-3 max-w-md">
+          This event may have been removed or the link may be incorrect.
+        </p>
+        <Link
+          href="/events"
+          className="mt-6 px-6 py-3 rounded-full bg-[#20211f] text-[#d9ed00] text-xs uppercase"
+          style={monoStyle}
+        >
+          ← BACK TO LINEUP
+        </Link>
       </div>
     );
   }
 
-  const coverImage =
-    currentEvent.cover_image_url ||
-    currentEvent.art ||
-    'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=1200';
   const activeTiers = currentEvent.ticket_tiers || currentEvent.tiers || [];
   const startingPrice =
-    activeTiers.length > 0 ? Math.min(...activeTiers.map((t: any) => t.price)) : 0;
+    activeTiers.length > 0 ? Math.min(...activeTiers.map((t: any) => t.price || 0)) : 0;
+  const totalSold = activeTiers.reduce((sum: number, t: any) => sum + (t.sold || 0), 0);
+  const totalCapacity = activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0);
+  const totalRemaining = Math.max(0, totalCapacity - totalSold);
+  const isSoldOut = totalCapacity > 0 && totalRemaining === 0;
+  const isEnded = Boolean(currentEvent.is_ended);
+  const coverImage = currentEvent.cover_image_url;
 
   return (
-    <div className="min-h-screen bg-[#10100f] text-[#f1ede4] font-['DM_Sans',sans-serif] selection:bg-[#ff5a24] selection:text-[#10100f]">
-      <div className="wrap">
-        {/* Flow Header */}
-        <div className="flowheader flow-context">
-          <span>VYBETIX / THE NEXT SCENE</span>
-          <Link href="/events" className="flowback">
-            ← Back to the lineup
+    <div
+      className="w-full min-h-screen bg-[#f5f0e6] text-[#23251d]"
+      style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
+    >
+      {/* Top Breadcrumb Strip */}
+      <div className="border-b border-[#24261e]/15 bg-[#f5f0e6]">
+        <div className="mx-auto max-w-[1360px] px-5 sm:px-9 py-4 flex items-center justify-between gap-4">
+          <Link
+            href="/events"
+            className="inline-flex items-center gap-2 text-xs uppercase text-[#23251d] hover:underline"
+            style={monoStyle}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to lineup</span>
           </Link>
-        </div>
-
-        {/* Top Strip */}
-        <div className="flowtop">
-          <span>THE LINEUP / {(currentEvent.category || 'MUSIC').toUpperCase()}</span>
-          <span>VYBETIX VERIFIED MOMENTS / 01</span>
-        </div>
-
-        {/* Hero Section */}
-        <section className="detailhero">
-          <div
-            className="detailphoto"
-            style={{ backgroundImage: `url(${coverImage})` }}
-          />
-          <div className="detailtitle">
-            <span className="eventlabel">{(currentEvent.category || 'MUSIC').toUpperCase()} / LIVE PASS</span>
-            <h1 tabIndex={-1}>{currentEvent.title}</h1>
-            <div className="detailstrip">
-              {formatDate(currentEvent.event_date)} &nbsp; / &nbsp; {currentEvent.city || 'Lagos'}, Nigeria
-            </div>
-          </div>
-        </section>
-
-        {/* 2-Column Content */}
-        <div className="detailcolumns">
-          <div className="detailcontent">
-            <div className="floweyebrow">THE STORY / YOUR NIGHT</div>
-            <h2>Some nights deserve<br />more than a recap.</h2>
-            <p>
-              {currentEvent.description ||
-                'Front-row moments, dance-floor friendships. Turn it all the way up with this live experience.'}
-            </p>
-            <p>
-              Authentic gate verification powered by Vybetix HMAC cryptographic tickets. Passes transfer immediately to your wallet upon checkout confirmation.
-            </p>
-
-            <div className="detailfacts">
-              <div>
-                <span>WHEN</span>
-                <strong>{formatDate(currentEvent.event_date)}</strong>
-              </div>
-              <div>
-                <span>WHERE</span>
-                <strong>{currentEvent.venue || currentEvent.city || 'Lagos'}, Nigeria<br />Doors open on time</strong>
-              </div>
-              <div>
-                <span>ADMISSION</span>
-                <strong>Digital pass / QR Scan at gate</strong>
-              </div>
-              <div>
-                <span>TICKETS SOLD</span>
-                <strong>
-                  {activeTiers.reduce((sum: number, t: any) => sum + (t.sold || 0), 0)} sold
-                  {activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0) > 0
-                    ? ` / ${activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0)} total`
-                    : ''}
-                </strong>
-              </div>
-              <div>
-                <span>THE DETAILS</span>
-                <strong>
-                  {activeTiers.length > 0
-                    ? `${activeTiers.length} Ticket Tier${activeTiers.length > 1 ? 's' : ''} Available`
-                    : 'Standard Entry'}
-                </strong>
-              </div>
-            </div>
-
-            <h2>Before you show up.</h2>
-            <details>
-              <summary>How do I receive my pass?</summary>
-              <p>Your pass is issued instantaneously to your digital vault upon successful Paystack payment. You also receive an email confirmation with your QR code.</p>
-            </details>
-            <details>
-              <summary>Can I transfer my ticket to a friend?</summary>
-              <p>Yes. Tickets in your vault can be transferred directly to another user’s email address or phone number with HMAC integrity.</p>
-            </details>
-            <details>
-              <summary>What is the refund and cancellation policy?</summary>
-              <p>Refunds are governed by the event organizer’s verified terms. In the event of a postponement or cancellation, automatic reversals are processed.</p>
-            </details>
-          </div>
-
-          {/* Sticky Booking Stub */}
-          <aside className="bookingstub">
-            <div className="floweyebrow">YOUR PASS TO THE NIGHT</div>
-            <span className="pricebig">
-              {startingPrice > 0 ? formatNaira(startingPrice) : 'Free Admission'}
-            </span>
-            <p>
-              Starting tier per person.<br />
-              <strong>
-                {activeTiers.reduce((sum: number, t: any) => sum + (t.sold || 0), 0)} tickets sold
-              </strong>
-              {activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0), 0) > 0 && (
-                <> · {Math.max(0, activeTiers.reduce((sum: number, t: any) => sum + (t.quantity || 0) - (t.sold || 0), 0))} left</>
-              )}
-            </p>
-            <button
-              className="btn !w-full justify-center"
-              onClick={() => setIsCheckoutOpen(true)}
-            >
-              Choose your ticket <span className="arrow">↗</span>
-            </button>
-            <div className="stubnote">
-              INSTANT DIGITAL ISSUANCE<br />Verified Paystack gateway. Secure HMAC pass.
-            </div>
-          </aside>
-        </div>
-
-        {/* Flow Footer */}
-        <div className="flowfooter">
-          <span>VYBETIX / OFFICIAL EVENT EXPERIENCE</span>
-          <span>Instant issuance. Zero ticket fraud. Verified payouts.</span>
+          <span className="text-[11px] uppercase text-[#59594e]" style={monoStyle}>
+            {(currentEvent.category || 'EVENT').toUpperCase()} · {currentEvent.city || 'NIGERIA'}
+          </span>
         </div>
       </div>
 
-      {/* Paystack Live Checkout Modal */}
-      {currentEvent && (
-        <CheckoutModal
-          isOpen={isCheckoutOpen}
-          onClose={() => setIsCheckoutOpen(false)}
-          event={currentEvent}
-        />
-      )}
+      {/* Hero Section */}
+      <section className="mx-auto max-w-[1360px] px-5 sm:px-9 pt-10 pb-8">
+        <div className="flex flex-wrap items-center gap-2.5 mb-4" style={monoStyle}>
+          <span className="px-3 py-1 rounded-full bg-[#20211f] text-[#d9ed00] text-[11px] uppercase">
+            {(currentEvent.category || 'LIVE EVENT').toUpperCase()}
+          </span>
+          <span className="px-3 py-1 rounded-full bg-[#d7ef00] text-[#23251d] text-[11px] uppercase">
+            {totalSold} TICKETS SOLD
+          </span>
+          {isEnded && (
+            <span className="px-3 py-1 rounded-full bg-red-600 text-white text-[11px] uppercase">
+              EVENT ENDED
+            </span>
+          )}
+        </div>
+
+        <h1 className="text-[44px] sm:text-[78px] lg:text-[98px] leading-[0.92] tracking-[-0.04em] uppercase font-normal text-[#23251d]">
+          {currentEvent.title}
+        </h1>
+
+        <p className="mt-4 text-sm sm:text-base text-[#59594e] uppercase" style={monoStyle}>
+          {formatDate(currentEvent.event_date)} &nbsp;/&nbsp; {currentEvent.venue || currentEvent.city || 'Lagos'}, Nigeria
+        </p>
+
+        {/* Real Event Cover Photo */}
+        <div className="mt-8 w-full h-[280px] sm:h-[440px] lg:h-[520px] rounded-[18px] overflow-hidden bg-[#1d3013] border border-[#24261e]/15">
+          {coverImage ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={coverImage}
+              alt={currentEvent.title}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col justify-between p-8 sm:p-12 text-[#d7ef00]">
+              <span className="text-xs uppercase" style={monoStyle}>
+                VYBETIX OFFICIAL EVENT
+              </span>
+              <span className="text-4xl sm:text-6xl uppercase tracking-tight leading-none">
+                {currentEvent.title}
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Main 2-Column Content */}
+      <section className="mx-auto max-w-[1360px] px-5 sm:px-9 py-8 pb-20 grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-10 items-start">
+        {/* Left: Story, Facts, Tiers, FAQs */}
+        <div className="space-y-10">
+          <div>
+            <span className="text-xs uppercase text-[#59594e] block mb-2" style={monoStyle}>
+              01 / ABOUT THIS EVENT
+            </span>
+            <p className="text-base sm:text-lg leading-relaxed text-[#23251d]/90 whitespace-pre-line">
+              {currentEvent.description ||
+                'Join us for an unforgettable live experience powered by Vybetix verified ticketing.'}
+            </p>
+          </div>
+
+          {/* Key Facts Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-[#24261e]/20">
+            <div className="p-5 rounded-2xl bg-[#fff9ed] border border-[#24261e]/15">
+              <span className="text-[11px] uppercase text-[#59594e] flex items-center gap-1.5" style={monoStyle}>
+                <Calendar className="h-3.5 w-3.5" /> WHEN
+              </span>
+              <p className="text-lg font-bold text-[#23251d] mt-1.5">{formatDate(currentEvent.event_date)}</p>
+            </div>
+            <div className="p-5 rounded-2xl bg-[#fff9ed] border border-[#24261e]/15">
+              <span className="text-[11px] uppercase text-[#59594e] flex items-center gap-1.5" style={monoStyle}>
+                <MapPin className="h-3.5 w-3.5" /> WHERE
+              </span>
+              <p className="text-lg font-bold text-[#23251d] mt-1.5">
+                {currentEvent.venue || currentEvent.city || 'Lagos'}, Nigeria
+              </p>
+            </div>
+            <div className="p-5 rounded-2xl bg-[#fff9ed] border border-[#24261e]/15">
+              <span className="text-[11px] uppercase text-[#59594e] flex items-center gap-1.5" style={monoStyle}>
+                <Ticket className="h-3.5 w-3.5" /> TICKETS SOLD
+              </span>
+              <p className="text-lg font-bold text-[#1d3013] mt-1.5">
+                {totalSold} sold{totalCapacity > 0 ? ` / ${totalCapacity} total` : ''}
+              </p>
+            </div>
+            <div className="p-5 rounded-2xl bg-[#fff9ed] border border-[#24261e]/15">
+              <span className="text-[11px] uppercase text-[#59594e] flex items-center gap-1.5" style={monoStyle}>
+                <ShieldCheck className="h-3.5 w-3.5" /> ADMISSION
+              </span>
+              <p className="text-lg font-bold text-[#23251d] mt-1.5">Instant HMAC QR Gate Pass</p>
+            </div>
+          </div>
+
+          {/* Ticket Tiers Breakdown */}
+          {activeTiers.length > 0 && (
+            <div className="pt-6 border-t border-[#24261e]/20">
+              <span className="text-xs uppercase text-[#59594e] block mb-4" style={monoStyle}>
+                02 / AVAILABLE TIERS
+              </span>
+              <div className="space-y-3">
+                {activeTiers.map((tier: any) => {
+                  const sold = tier.sold || 0;
+                  const remaining = Math.max(0, (tier.quantity || 0) - sold);
+                  return (
+                    <div
+                      key={tier.id}
+                      className="p-5 rounded-2xl bg-[#fff9ed] border border-[#24261e]/15 flex items-center justify-between gap-4"
+                    >
+                      <div>
+                        <h3 className="text-lg uppercase font-bold text-[#23251d]">{tier.name}</h3>
+                        {tier.description && (
+                          <p className="text-sm text-[#59594e] mt-0.5">{tier.description}</p>
+                        )}
+                        <p className="text-[11px] uppercase text-[#1d3013] mt-1.5" style={monoStyle}>
+                          {sold} SOLD · {remaining === 0 ? 'SOLD OUT' : `${remaining} LEFT`}
+                        </p>
+                      </div>
+                      <span className="text-xl font-bold text-[#23251d] shrink-0" style={monoStyle}>
+                        {tier.price === 0 ? 'FREE' : formatNaira(tier.price)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* FAQs */}
+          <div className="pt-6 border-t border-[#24261e]/20">
+            <span className="text-xs uppercase text-[#59594e] block mb-4" style={monoStyle}>
+              03 / BEFORE YOU SHOW UP
+            </span>
+            <div className="space-y-3">
+              <details className="rounded-2xl bg-[#fff9ed] border border-[#24261e]/15 p-5">
+                <summary className="text-sm font-bold uppercase cursor-pointer text-[#23251d]" style={monoStyle}>
+                  How do I receive my pass?
+                </summary>
+                <p className="text-sm text-[#59594e] mt-3 leading-relaxed">
+                  Your pass is issued immediately after Paystack confirmation—sent to your email with a permanent QR code and saved in your Vybetix Ticket Vault (accessible offline at the venue).
+                </p>
+              </details>
+              <details className="rounded-2xl bg-[#fff9ed] border border-[#24261e]/15 p-5">
+                <summary className="text-sm font-bold uppercase cursor-pointer text-[#23251d]" style={monoStyle}>
+                  What if my phone has low signal at the gate?
+                </summary>
+                <p className="text-sm text-[#59594e] mt-3 leading-relaxed">
+                  You can download or screenshot your pass image, open your cached Ticket Vault offline, or show the QR pass from your confirmation email. Our gate scanner also supports zero-signal verification.
+                </p>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Sticky Ticket Stub */}
+        <aside className="lg:sticky lg:top-24 rounded-[18px] bg-[#fff9ed] border border-[#24261e]/20 p-7 shadow-xl">
+          <span className="text-[11px] uppercase tracking-wider text-[#59594e] block" style={monoStyle}>
+            YOUR PASS TO THE NIGHT
+          </span>
+          <div className="mt-2 text-[44px] leading-none tracking-[-2px] font-bold text-[#23251d]">
+            {startingPrice > 0 ? formatNaira(startingPrice) : 'FREE'}
+          </div>
+          <p className="text-sm text-[#59594e] mt-2">
+            Starting tier per person.
+          </p>
+
+          <div
+            className="mt-4 py-3 border-y border-[#24261e]/15 flex items-center justify-between text-xs uppercase text-[#1d3013]"
+            style={monoStyle}
+          >
+            <span>{totalSold} SOLD</span>
+            <span>{totalCapacity > 0 ? `${totalRemaining} LEFT` : 'OPEN ENTRY'}</span>
+          </div>
+
+          <button
+            type="button"
+            disabled={isEnded || isSoldOut}
+            onClick={() => setIsCheckoutOpen(true)}
+            className="mt-6 w-full h-[56px] rounded-full bg-[#20211f] text-[#d9ed00] hover:text-[#fff9ed] text-[13px] uppercase tracking-wider transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+            style={monoStyle}
+          >
+            {isEnded
+              ? 'EVENT HAS ENDED'
+              : isSoldOut
+                ? 'SOLD OUT'
+                : startingPrice > 0
+                  ? 'GET TICKETS'
+                  : 'CLAIM FREE PASSES'}
+          </button>
+
+          <div className="mt-5 p-4 rounded-xl bg-[#1d3013] text-[#f4f0e5]">
+            <p className="text-[11px] uppercase tracking-wider flex items-center gap-1.5 text-[#d7ef00]" style={monoStyle}>
+              <ShieldCheck className="h-4 w-4" /> SAFE & SECURE
+            </p>
+            <p className="text-xs text-[#f4f0e5]/80 mt-1 leading-relaxed">
+              Verified Paystack checkout with instant HMAC-sealed QR gate passes.
+            </p>
+          </div>
+        </aside>
+      </section>
+
+      {/* Live Paystack Checkout Modal */}
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+        event={currentEvent}
+      />
     </div>
   );
 }

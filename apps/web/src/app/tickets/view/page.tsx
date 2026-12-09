@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,8 +42,8 @@ async function downloadFullTicketImage(ticket: TicketPassData) {
   const H = 760;
   const R = 24; // border-radius
   const BG = '#f4f1e9';
-  const DARK = '#161713';
-  const ORANGE = '#ff5a24';
+  const DARK = '#242222';
+  const ORANGE = '#d7ef00';
   const LIME = '#c4db59';
   const MUTED = '#737568';
 
@@ -372,8 +372,8 @@ function PublicTicketPassContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#161713] text-[#f4f1e9] flex flex-col items-center justify-center p-6 font-['DM_Sans',sans-serif]">
-        <Disc className="h-10 w-10 text-[#ff5a24] animate-spin mb-4" />
+      <div className="min-h-screen bg-[#242222] text-[#f4f1e9] flex flex-col items-center justify-center p-6 font-['DM_Sans',sans-serif]">
+        <Disc className="h-10 w-10 text-[#d7ef00] animate-spin mb-4" />
         <p className="text-xs font-black uppercase tracking-widest text-[#a7a89e]">
           Generating your gate pass...
         </p>
@@ -383,8 +383,8 @@ function PublicTicketPassContent() {
 
   if (error || !ticket) {
     return (
-      <div className="min-h-screen bg-[#161713] text-[#f4f1e9] flex flex-col items-center justify-center p-6 text-center font-['DM_Sans',sans-serif]">
-        <div className="w-16 h-16 rounded-2xl bg-[#ff5a24]/10 border-2 border-[#ff5a24] flex items-center justify-center text-[#ff5a24] mb-4">
+      <div className="min-h-screen bg-[#242222] text-[#f4f1e9] flex flex-col items-center justify-center p-6 text-center font-['DM_Sans',sans-serif]">
+        <div className="w-16 h-16 rounded-2xl bg-[#d7ef00]/10 border-2 border-[#d7ef00] flex items-center justify-center text-[#d7ef00] mb-4">
           <AlertTriangle className="h-8 w-8" />
         </div>
         <h1 className="text-3xl font-black font-['Barlow_Condensed',Impact,sans-serif] uppercase text-[#f4f1e9] mb-2 tracking-tight">
@@ -408,7 +408,7 @@ function PublicTicketPassContent() {
   const timeString = eventDateObj ? eventDateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '7:00 PM';
 
   return (
-    <div className="min-h-screen bg-[#161713] text-[#f4f1e9] font-['DM_Sans',sans-serif] py-8 px-4 sm:px-6 flex flex-col items-center justify-center selection:bg-[#ff5a24] selection:text-[#161713]">
+    <div className="min-h-screen bg-[#242222] text-[#f4f1e9] font-['DM_Sans',sans-serif] py-8 px-4 sm:px-6 flex flex-col items-center justify-center selection:bg-[#d7ef00] selection:text-[#242222]">
 
       {/* TOP CONTROLS & BRANDING BAR (Hidden during print) */}
       <div className="no-print mb-6 flex items-center justify-between w-full max-w-md">
@@ -416,7 +416,7 @@ function PublicTicketPassContent() {
           href={useAuthStore.getState().token ? '/tickets' : '/events'}
           className="flex items-center gap-1.5 text-xs font-bold text-[#a7a89e] hover:text-[#f4f1e9] transition-colors uppercase tracking-wider"
         >
-          <ArrowLeft className="h-4 w-4 text-[#ff5a24]" />
+          <ArrowLeft className="h-4 w-4 text-[#d7ef00]" />
           <span>{useAuthStore.getState().token ? 'My Tickets' : 'Explore Events'}</span>
         </Link>
 
@@ -426,13 +426,13 @@ function PublicTicketPassContent() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#20211a] border border-[#393a32] hover:border-[#f4f1e9] text-[#f4f1e9] text-xs font-bold uppercase tracking-wider transition-all"
             title="Print Pass"
           >
-            <Printer className="h-3.5 w-3.5 text-[#ff5a24]" />
+            <Printer className="h-3.5 w-3.5 text-[#d7ef00]" />
             <span>Print</span>
           </button>
           <button
             onClick={handleDownloadTicket}
             disabled={downloading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ff5a24] text-[#161713] font-black text-xs uppercase tracking-wider hover:bg-[#e04a1a] transition-all shadow-[2px_2px_0px_#161713] disabled:opacity-60 disabled:cursor-wait"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#d7ef00] text-[#242222] font-black text-xs uppercase tracking-wider hover:bg-[#c8df00] transition-all shadow-[2px_2px_0px_#242222] disabled:opacity-60 disabled:cursor-wait"
             title="Download full ticket image"
           >
             <Download className="h-3.5 w-3.5" />
@@ -442,10 +442,10 @@ function PublicTicketPassContent() {
       </div>
 
       {/* COLLECTIBLE PHYSICAL TICKET PASS */}
-      <div className="print-only-ticket w-full max-w-md bg-[#f4f1e9] text-[#161713] rounded-3xl border-2 border-[#161713] shadow-[8px_8px_0px_#161713] overflow-hidden relative">
+      <div className="print-only-ticket w-full max-w-md bg-[#f4f1e9] text-[#242222] rounded-3xl border-2 border-[#242222] shadow-[8px_8px_0px_#242222] overflow-hidden relative">
 
         {/* Pass Top Ribbon */}
-        <div className="flex items-center justify-between px-5 py-3 bg-[#161713] text-[#f4f1e9] border-b-2 border-[#161713]">
+        <div className="flex items-center justify-between px-5 py-3 bg-[#242222] text-[#f4f1e9] border-b-2 border-[#242222]">
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-black uppercase tracking-wider">
               VYBETIX<i>✳</i>
@@ -454,13 +454,13 @@ function PublicTicketPassContent() {
               • OFFICIAL GATE PASS
             </span>
           </div>
-          <span className="text-[10px] font-black uppercase px-3 py-0.5 rounded-full bg-[#f7a6c5] text-[#161713] tracking-wider">
+          <span className="text-[10px] font-black uppercase px-3 py-0.5 rounded-full bg-[#f7a6c5] text-[#242222] tracking-wider">
             {ticket.tierName}
           </span>
         </div>
 
         {/* Visual Poster Banner with Date Stamp */}
-        <div className="relative h-44 w-full bg-[#161713] overflow-hidden">
+        <div className="relative h-44 w-full bg-[#242222] overflow-hidden">
           {ticket.event.coverImageUrl ? (
             <img
               src={ticket.event.coverImageUrl}
@@ -468,13 +468,13 @@ function PublicTicketPassContent() {
               className="w-full h-full object-cover opacity-90"
             />
           ) : (
-            <div className="w-full h-full bg-gradient-to-br from-[#ff5a24] to-[#c4db59]" />
+            <div className="w-full h-full bg-gradient-to-br from-[#d7ef00] to-[#c4db59]" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#161713]/85 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#242222]/85 via-transparent to-transparent" />
 
           {/* Floating Date Badge */}
-          <div className="absolute top-4 left-4 bg-[#f4f1e9] text-[#161713] border-2 border-[#161713] shadow-[3px_3px_0px_#161713] rounded-lg px-3 py-1.5 text-center leading-none">
-            <span className="block text-[9px] font-black uppercase tracking-wider text-[#ff5a24]">{monthName}</span>
+          <div className="absolute top-4 left-4 bg-[#f4f1e9] text-[#242222] border-2 border-[#242222] shadow-[3px_3px_0px_#242222] rounded-lg px-3 py-1.5 text-center leading-none">
+            <span className="block text-[9px] font-black uppercase tracking-wider text-[#d7ef00]">{monthName}</span>
             <span className="block text-2xl font-black font-['Barlow_Condensed',Impact,sans-serif] leading-none my-0.5">{dayNumber}</span>
             <span className="block text-[8px] font-bold text-[#606257]">{timeString}</span>
           </div>
@@ -482,12 +482,12 @@ function PublicTicketPassContent() {
           {/* Status Stamp */}
           <div className="absolute top-4 right-4 z-10">
             {isActive && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#c4db59] text-[#161713] font-black text-[10px] uppercase tracking-wider border border-[#161713] shadow-[2px_2px_0px_#161713]">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded bg-[#c4db59] text-[#242222] font-black text-[10px] uppercase tracking-wider border border-[#242222] shadow-[2px_2px_0px_#242222]">
                 <Sparkles className="h-3 w-3" /> GATE READY
               </span>
             )}
             {isUsed && (
-              <span className="inline-block px-3 py-1 rounded bg-[#ff5a24] text-white font-black text-[10px] uppercase tracking-wider border border-[#161713] -rotate-3 shadow-[2px_2px_0px_#161713]">
+              <span className="inline-block px-3 py-1 rounded bg-[#d7ef00] text-white font-black text-[10px] uppercase tracking-wider border border-[#242222] -rotate-3 shadow-[2px_2px_0px_#242222]">
                 SCANNED / USED
               </span>
             )}
@@ -503,7 +503,7 @@ function PublicTicketPassContent() {
               {ticket.event.title}
             </h1>
             <p className="text-xs text-[#a7a89e] flex items-center gap-1 mt-1 font-medium">
-              <MapPin className="h-3.5 w-3.5 text-[#ff5a24] shrink-0" />
+              <MapPin className="h-3.5 w-3.5 text-[#d7ef00] shrink-0" />
               <span className="truncate">{ticket.event.venue}, {ticket.event.city}</span>
             </p>
           </div>
@@ -511,7 +511,7 @@ function PublicTicketPassContent() {
 
         {/* QR Code Presentation Box */}
         <div className="p-6 flex flex-col items-center text-center bg-[#f4f1e9]">
-          <div className="bg-white p-4 rounded-2xl border-2 border-[#161713] shadow-[4px_4px_0px_#161713] my-2">
+          <div className="bg-white p-4 rounded-2xl border-2 border-[#242222] shadow-[4px_4px_0px_#242222] my-2">
             <img
               src={ticket.qrImage}
               alt="Gate Entry QR Code"
@@ -519,8 +519,8 @@ function PublicTicketPassContent() {
             />
           </div>
 
-          <div className="mt-2 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#161713]">
-            <ShieldCheck className="h-4 w-4 text-[#ff5a24]" />
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-[#242222]">
+            <ShieldCheck className="h-4 w-4 text-[#d7ef00]" />
             <span>Official Gate Entry Pass</span>
           </div>
           <p className="text-[11px] text-[#606257] mt-0.5">
@@ -531,26 +531,26 @@ function PublicTicketPassContent() {
           <div className="w-full mt-6 pt-5 border-t border-[#d5d2c6] space-y-2.5 text-left text-xs">
             <div className="flex items-center justify-between">
               <span className="text-[#737568] uppercase tracking-wider text-[10px] font-bold">Holder</span>
-              <span className="font-black text-[#161713] uppercase truncate max-w-[200px]">{ticket.holderName}</span>
+              <span className="font-black text-[#242222] uppercase truncate max-w-[200px]">{ticket.holderName}</span>
             </div>
 
             <div className="flex items-center justify-between">
               <span className="text-[#737568] uppercase tracking-wider text-[10px] font-bold">Tier / Price</span>
-              <span className="font-black text-[#161713]">
+              <span className="font-black text-[#242222]">
                 {ticket.tierName} • {ticket.price > 0 ? new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(ticket.price / 100) : 'FREE'}
               </span>
             </div>
 
             <div className="flex items-center justify-between">
               <span className="text-[#737568] uppercase tracking-wider text-[10px] font-bold">Date & Time</span>
-              <span className="font-bold text-[#161713]">
+              <span className="font-bold text-[#242222]">
                 {formatDate(ticket.event.eventDate)}
               </span>
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-[#d5d2c6] font-mono text-[10px] text-[#737568]">
               <span>Pass ID</span>
-              <span className="font-bold text-[#161713]">#{ticket.id}</span>
+              <span className="font-bold text-[#242222]">#{ticket.id}</span>
             </div>
           </div>
         </div>
@@ -562,7 +562,7 @@ function PublicTicketPassContent() {
         </div>
 
         {/* Pass Footer */}
-        <div className="bg-[#161713] text-[#a7a89e] px-6 py-3 border-t-2 border-[#161713] text-center text-[10px] font-bold uppercase tracking-wider">
+        <div className="bg-[#242222] text-[#a7a89e] px-6 py-3 border-t-2 border-[#242222] text-center text-[10px] font-bold uppercase tracking-wider">
           Permanent Pass ✳ No Device Binding ✳ Verified by Vybetix
         </div>
 
@@ -575,8 +575,8 @@ function PublicTicketPassContent() {
 export default function PublicTicketPassPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-[#161713] text-[#f4f1e9] flex flex-col items-center justify-center p-6 font-['DM_Sans',sans-serif]">
-        <Disc className="h-10 w-10 text-[#ff5a24] animate-spin mb-4" />
+      <div className="min-h-screen bg-[#242222] text-[#f4f1e9] flex flex-col items-center justify-center p-6 font-['DM_Sans',sans-serif]">
+        <Disc className="h-10 w-10 text-[#d7ef00] animate-spin mb-4" />
         <p className="text-xs font-black uppercase tracking-widest text-[#a7a89e]">Loading ticket pass...</p>
       </div>
     }>

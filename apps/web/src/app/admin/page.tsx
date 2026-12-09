@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
@@ -164,9 +164,9 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#08080C] flex items-center justify-center">
+      <div className="min-h-screen bg-[#242222] flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Activity className="h-8 w-8 text-[#E8441A] animate-pulse" />
+          <Activity className="h-8 w-8 text-[#d7ef00] animate-pulse" />
           <p className="text-zinc-500 font-syne uppercase tracking-widest text-xs font-bold animate-pulse">
             Compiling Event Revenue & Financial Allocations...
           </p>
@@ -177,7 +177,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#08080C] flex items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-[#242222] flex items-center justify-center p-6 text-center">
         <div className="bg-red-500/10 border border-red-500/20 rounded-2xl p-6 max-w-md flex flex-col items-center">
           <ShieldAlert className="h-8 w-8 text-red-500 mx-auto mb-4" />
           <h2 className="text-white font-syne text-lg font-bold uppercase tracking-wider mb-2">Access Notice</h2>
@@ -189,7 +189,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
                 setLoading(true);
                 fetchStats();
               }}
-              className="px-6 py-2.5 bg-[#E8441A] text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-[#ff5a2f] transition-colors"
+              className="px-6 py-2.5 bg-[#d7ef00] text-[#23251d] text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-[#ff5a2f] transition-colors"
             >
               Retry
             </button>
@@ -206,17 +206,17 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
   }
 
   return (
-    <div className="min-h-screen bg-[#08080C] font-outfit text-zinc-100 pb-24">
+    <div className="min-h-screen bg-[#242222] font-outfit text-zinc-100 pb-24">
       {/* Top Header */}
       <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-6 py-6 sticky top-0 z-30">
         <div className="mx-auto max-w-7xl flex items-center justify-between">
           <div className="flex items-center gap-3.5">
-            <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#E8441A] to-purple-600 flex items-center justify-center shadow-lg shadow-[#E8441A]/20">
+            <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#d7ef00] to-purple-600 flex items-center justify-center shadow-lg shadow-[#d7ef00]/20">
               <Activity className="h-6 w-6 text-white" />
             </div>
             <div className="flex flex-col">
               <h1 className="text-xl sm:text-2xl font-black text-white font-syne uppercase tracking-tight flex items-center gap-2">
-                Developer <span className="text-[#E8441A]">Console</span>
+                Developer <span className="text-[#d7ef00]">Console</span>
               </h1>
               <p className="text-[10px] text-zinc-500 font-bold tracking-widest uppercase mt-0.5 flex items-center gap-2">
                 <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -337,18 +337,18 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
           </Card>
 
           {/* Vybetix Service Fees & Total Take */}
-          <Card className="p-5 border-[#E8441A]/30 bg-[#E8441A]/5 flex flex-col gap-3 hover:border-[#E8441A]/50 transition-colors">
+          <Card className="p-5 border-[#d7ef00]/30 bg-[#d7ef00]/5 flex flex-col gap-3 hover:border-[#d7ef00]/50 transition-colors">
             <div className="flex items-center justify-between">
-              <div className="p-2.5 rounded-xl bg-[#E8441A]/10 text-[#E8441A] border border-[#E8441A]/20">
+              <div className="p-2.5 rounded-xl bg-[#d7ef00]/10 text-[#d7ef00] border border-[#d7ef00]/20">
                 <DollarSign className="h-5 w-5" />
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-[#E8441A]/20 text-[#E8441A] border border-[#E8441A]/30">
+              <span className="px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-[#d7ef00]/20 text-[#d7ef00] border border-[#d7ef00]/30">
                 4% + ₦100 Fees
               </span>
             </div>
             <div className="flex flex-col gap-0.5 mt-1">
-              <span className="text-[10px] font-bold text-[#E8441A] uppercase tracking-widest">Total Vybetix Earnings</span>
-              <span className="text-2xl sm:text-3xl font-black text-[#E8441A] font-syne tracking-tight">
+              <span className="text-[10px] font-bold text-[#d7ef00] uppercase tracking-widest">Total Vybetix Earnings</span>
+              <span className="text-2xl sm:text-3xl font-black text-[#d7ef00] font-syne tracking-tight">
                 {formatNaira(stats?.platformTotalVybetixEarningsKobo || 0)}
               </span>
               <span className="text-[11px] text-zinc-500 mt-1">
@@ -426,12 +426,12 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
           <Card className="p-6 border-zinc-800 bg-zinc-950/60 flex flex-col gap-4">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-900">
               <div className="flex items-center gap-2">
-                <Receipt className="h-4 w-4 text-[#E8441A]" />
+                <Receipt className="h-4 w-4 text-[#d7ef00]" />
                 <h3 className="text-sm font-black text-white uppercase tracking-wider font-syne">
                   Fee Split Formula
                 </h3>
               </div>
-              <span className="text-[10px] font-bold text-[#E8441A] bg-[#E8441A]/10 px-2 py-0.5 rounded">
+              <span className="text-[10px] font-bold text-[#d7ef00] bg-[#d7ef00]/10 px-2 py-0.5 rounded">
                 Transparent
               </span>
             </div>
@@ -464,7 +464,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-lg font-black text-white font-syne uppercase tracking-wider flex items-center gap-2">
-                <PieChart className="h-5 w-5 text-[#E8441A]" />
+                <PieChart className="h-5 w-5 text-[#d7ef00]" />
                 Event Financial Allocations & Revenue Breakdown
               </h2>
               <p className="text-xs text-zinc-400">
@@ -480,7 +480,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
                 <button
                   onClick={() => setEventFilter('all')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${eventFilter === 'all'
-                    ? 'bg-[#E8441A] text-white shadow-md'
+                    ? 'bg-[#d7ef00] text-[#23251d] shadow-md'
                     : 'text-zinc-400 hover:text-white'
                     }`}
                 >
@@ -514,7 +514,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
                   placeholder="Search title, organizer..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-[#E8441A] w-full sm:w-56"
+                  className="pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-800 rounded-xl text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-[#d7ef00] w-full sm:w-56"
                 />
               </div>
 
@@ -533,7 +533,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
                   <th className="py-3.5 px-4 font-bold text-right text-emerald-400">To Organizer (96%)</th>
                   <th className="py-3.5 px-4 font-bold text-right text-purple-400">Our 4% Cut</th>
                   <th className="py-3.5 px-4 font-bold text-right text-sky-400">Service Fees</th>
-                  <th className="py-3.5 px-4 font-bold text-right text-[#E8441A]">Vybetix Total</th>
+                  <th className="py-3.5 px-4 font-bold text-right text-[#d7ef00]">Vybetix Total</th>
                   <th className="py-3.5 px-4 font-bold text-center">Action</th>
                 </tr>
               </thead>
@@ -553,7 +553,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
                         <div className="flex flex-col">
                           <Link
                             href={`/events/${ev.slug || ev.id}`}
-                            className="font-bold text-white group-hover:text-[#E8441A] transition-colors flex items-center gap-1.5"
+                            className="font-bold text-white group-hover:text-[#d7ef00] transition-colors flex items-center gap-1.5"
                           >
                             {ev.title}
                             <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -606,7 +606,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
                       </td>
 
                       {/* Vybetix Total Take */}
-                      <td className="py-3.5 px-4 text-right font-black text-[#E8441A] font-mono text-[13px] whitespace-nowrap bg-[#E8441A]/5">
+                      <td className="py-3.5 px-4 text-right font-black text-[#d7ef00] font-mono text-[13px] whitespace-nowrap bg-[#d7ef00]/5">
                         {formatNaira(ev.platformTotalTakeKobo)}
                       </td>
 
@@ -638,7 +638,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
           <Card className="col-span-1 lg:col-span-2 p-6 border-zinc-800 bg-zinc-900/20 flex flex-col gap-6">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#E8441A]" /> Platform Demographics
+                <Users className="h-4 w-4 text-[#d7ef00]" /> Platform Demographics
               </h3>
               <span className="text-xs text-zinc-500 font-mono">
                 Total Users: {stats?.totalUsers || 0}
@@ -709,7 +709,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
             {/* Modal Header */}
             <div className="flex items-start justify-between pb-4 border-b border-zinc-800">
               <div className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#E8441A]">
+                <span className="text-[10px] font-black uppercase tracking-widest text-[#d7ef00]">
                   Event Financial Settlement Receipt
                 </span>
                 <h3 className="text-xl font-black text-white font-syne">
@@ -771,7 +771,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-zinc-800/60 font-bold text-zinc-300">
                   <span>Total Vybetix Gross Profit (4% + Service Fees):</span>
-                  <span className="text-[#E8441A] font-mono">{formatNaira(selectedEvent.platformTotalTakeKobo)}</span>
+                  <span className="text-[#d7ef00] font-mono">{formatNaira(selectedEvent.platformTotalTakeKobo)}</span>
                 </div>
               </div>
 
@@ -788,7 +788,7 @@ Total Collected: ${formatNaira(ev.grossCollectedKobo)}`;
               </button>
               <button
                 onClick={() => setSelectedEvent(null)}
-                className="py-3 px-6 rounded-xl bg-[#E8441A] hover:bg-[#ff5a2f] text-white font-bold text-xs uppercase tracking-wider transition-colors"
+                className="py-3 px-6 rounded-xl bg-[#d7ef00] hover:bg-[#ff5a2f] text-white font-bold text-xs uppercase tracking-wider transition-colors"
               >
                 Done
               </button>

@@ -186,7 +186,7 @@ export default function EditEventWizardPage() {
     }
   }, [event, isInitialized]);
 
-  const inputCls = "h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#E8441A] focus:outline-none focus:ring-2 focus:ring-[#E8441A]/20 transition-all";
+  const inputCls = "h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#d7ef00] focus:outline-none focus:ring-2 focus:ring-[#d7ef00]/20 transition-all";
 
   const handleAddTier = () => setTiers([...tiers, { name: '', type: 'paid', price: '', quantity: '', description: '' }]);
   const handleRemoveTier = (i: number) => {
@@ -342,8 +342,8 @@ export default function EditEventWizardPage() {
 
   if (isEventLoading) {
     return (
-      <div className="w-full min-h-screen bg-[#08080C] flex flex-col items-center justify-center gap-4 text-zinc-100 font-outfit">
-        <Disc className="h-10 w-10 text-[#E8441A] animate-spin" />
+      <div className="w-full min-h-screen bg-[#242222] flex flex-col items-center justify-center gap-4 text-zinc-100 font-outfit">
+        <Disc className="h-10 w-10 text-[#d7ef00] animate-spin" />
         <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Loading event data...</span>
       </div>
     );
@@ -351,7 +351,7 @@ export default function EditEventWizardPage() {
 
   if (eventError || !event) {
     return (
-      <div className="w-full min-h-screen bg-[#08080C] flex flex-col items-center justify-center gap-5 text-zinc-100 font-outfit">
+      <div className="w-full min-h-screen bg-[#242222] flex flex-col items-center justify-center gap-5 text-zinc-100 font-outfit">
         <h3 className="text-sm font-black uppercase tracking-wider text-red-500">Failed to load event</h3>
         <p className="text-xs text-zinc-500">Event may not exist or you lack authorization to modify it.</p>
         <button onClick={() => window.location.href = '/dashboard'} className="flex items-center gap-2 px-6 py-2.5 rounded-xl border border-zinc-800 text-zinc-300 hover:text-white transition-all text-xs font-black uppercase tracking-widest">
@@ -362,7 +362,7 @@ export default function EditEventWizardPage() {
   }
 
   return (
-    <div className="w-full min-h-screen bg-[#08080C] font-outfit text-zinc-100">
+    <div className="w-full min-h-screen bg-[#242222] font-outfit text-zinc-100">
       {/* Header */}
       <div className="w-full border-b border-zinc-900/80 bg-zinc-950/80 backdrop-blur-xl px-6 py-5 sticky top-0 z-30">
         <div className="mx-auto max-w-3xl flex items-center justify-between">
@@ -388,13 +388,13 @@ export default function EditEventWizardPage() {
                   onClick={() => setStep(s.num)}
                   className="flex flex-col items-center gap-1.5 cursor-pointer"
                 >
-                  <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all ${done ? 'bg-[#E8441A] border-[#E8441A] text-white' : active ? 'bg-transparent border-[#E8441A] text-[#E8441A]' : 'bg-transparent border-zinc-800 text-zinc-600 hover:border-zinc-600'}`}>
+                  <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all ${done ? 'bg-[#d7ef00] border-[#d7ef00] text-white' : active ? 'bg-transparent border-[#d7ef00] text-[#d7ef00]' : 'bg-transparent border-zinc-800 text-zinc-600 hover:border-zinc-600'}`}>
                     {done ? <CheckCircle className="h-4.5 w-4.5" /> : <Icon className="h-4 w-4" />}
                   </div>
-                  <span className={`text-[9px] font-black uppercase tracking-widest hidden sm:block ${active ? 'text-white' : done ? 'text-[#E8441A]' : 'text-zinc-600'}`}>{s.label}</span>
+                  <span className={`text-[9px] font-black uppercase tracking-widest hidden sm:block ${active ? 'text-white' : done ? 'text-[#d7ef00]' : 'text-zinc-600'}`}>{s.label}</span>
                 </button>
                 {idx < STEPS.length - 1 && (
-                  <div className={`w-20 h-0.5 mx-2 transition-all ${step > s.num ? 'bg-[#E8441A]' : 'bg-zinc-900'}`} />
+                  <div className={`w-20 h-0.5 mx-2 transition-all ${step > s.num ? 'bg-[#d7ef00]' : 'bg-zinc-900'}`} />
                 )}
               </React.Fragment>
             );
@@ -407,7 +407,7 @@ export default function EditEventWizardPage() {
           {step === 1 && (
             <div className="flex flex-col gap-5">
               <h2 className="text-lg font-black text-white font-syne uppercase tracking-tight flex items-center gap-2">
-                <FileText className="h-5 w-5 text-[#E8441A]" />Event Information
+                <FileText className="h-5 w-5 text-[#d7ef00]" />Event Information
               </h2>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Event Title</label>
@@ -415,12 +415,13 @@ export default function EditEventWizardPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Description</label>
-                <textarea rows={4} placeholder="Tell attendees what the vibe is all about..." value={description} onChange={e => setDescription(e.target.value)} className="w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#E8441A] focus:outline-none focus:ring-2 focus:ring-[#E8441A]/20 transition-all resize-none" />
+                <textarea rows={4} placeholder="Tell attendees what the vibe is all about..." value={description} onChange={e => setDescription(e.target.value)} className="w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 focus:border-[#d7ef00] focus:outline-none focus:ring-2 focus:ring-[#d7ef00]/20 transition-all resize-none" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Category</label>
                   <SearchableSelect
+                    variant="dark"
                     options={CATEGORY_OPTIONS}
                     value={category}
                     onChange={setCategory}
@@ -431,10 +432,10 @@ export default function EditEventWizardPage() {
                   <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Event Cover Image</label>
                   {/* Mode toggle */}
                   <div className="flex rounded-xl border border-zinc-800 overflow-hidden">
-                    <button type="button" onClick={() => setImageInputMode('file')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all ${ imageInputMode === 'file' ? 'bg-[#E8441A] text-white' : 'bg-zinc-950 text-zinc-500 hover:text-zinc-300' }`}>
+                    <button type="button" onClick={() => setImageInputMode('file')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all ${ imageInputMode === 'file' ? 'bg-[#d7ef00] text-[#23251d]' : 'bg-zinc-950 text-zinc-500 hover:text-zinc-300' }`}>
                       <Upload className="h-3.5 w-3.5" /> Upload File
                     </button>
-                    <button type="button" onClick={() => setImageInputMode('url')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all ${ imageInputMode === 'url' ? 'bg-[#E8441A] text-white' : 'bg-zinc-950 text-zinc-500 hover:text-zinc-300' }`}>
+                    <button type="button" onClick={() => setImageInputMode('url')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all ${ imageInputMode === 'url' ? 'bg-[#d7ef00] text-[#23251d]' : 'bg-zinc-950 text-zinc-500 hover:text-zinc-300' }`}>
                       <LinkIcon className="h-3.5 w-3.5" /> Paste URL
                     </button>
                   </div>
@@ -466,7 +467,7 @@ export default function EditEventWizardPage() {
                       />
                       <label
                         htmlFor="cover-upload-edit"
-                        className={`flex items-center justify-center gap-2 h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 text-sm text-zinc-100 cursor-pointer hover:border-[#E8441A] hover:text-[#E8441A] transition-all ${uploadMutation.isPending ? 'opacity-50 pointer-events-none' : ''}`}
+                        className={`flex items-center justify-center gap-2 h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950/60 px-4 text-sm text-zinc-100 cursor-pointer hover:border-[#d7ef00] hover:text-[#d7ef00] transition-all ${uploadMutation.isPending ? 'opacity-50 pointer-events-none' : ''}`}
                       >
                         {uploadMutation.isPending ? (
                           <><Disc className="h-4 w-4 animate-spin" /> Uploading...</>
@@ -499,7 +500,7 @@ export default function EditEventWizardPage() {
                           setCoverImageUrl(imageUrlInput.trim());
                           toast({ title: 'URL Set', description: 'Cover image URL applied.', variant: 'success' });
                         }}
-                        className="px-4 h-11 rounded-xl border border-[#E8441A] text-[#E8441A] text-xs font-black uppercase tracking-widest hover:bg-[#E8441A] hover:text-white transition-all shrink-0"
+                        className="px-4 h-11 rounded-xl border border-[#d7ef00] text-[#d7ef00] text-xs font-black uppercase tracking-widest hover:bg-[#d7ef00] hover:text-[#23251d] transition-all shrink-0"
                       >
                         Apply
                       </button>
@@ -524,7 +525,7 @@ export default function EditEventWizardPage() {
               )}
               <div className="border-t border-zinc-900 pt-5 flex flex-col gap-3">
                 <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={isUniversityOnly} onChange={e => setIsUniversityOnly(e.target.checked)} className="h-4 w-4 rounded border-zinc-700 text-[#E8441A] bg-zinc-950 focus:ring-[#E8441A]" />
+                  <input type="checkbox" checked={isUniversityOnly} onChange={e => setIsUniversityOnly(e.target.checked)} className="h-4 w-4 rounded border-zinc-700 text-[#d7ef00] bg-zinc-950 focus:ring-[#d7ef00]" />
                   <div className="flex items-center gap-2">
                     <GraduationCap className="h-4 w-4 text-purple-400" />
                     <span className="text-xs font-black text-zinc-300 uppercase tracking-wider">Restrict to university students (.edu.ng)</span>
@@ -552,7 +553,7 @@ export default function EditEventWizardPage() {
           {step === 2 && (
             <div className="flex flex-col gap-5">
               <h2 className="text-lg font-black text-white font-syne uppercase tracking-tight flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-[#E8441A]" />Venue & Date
+                <MapPin className="h-5 w-5 text-[#d7ef00]" />Venue & Date
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
@@ -579,6 +580,7 @@ export default function EditEventWizardPage() {
               <div className="flex flex-col gap-1.5">
                 <label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">City</label>
                 <SearchableSelect
+                  variant="dark"
                   options={CITY_OPTIONS}
                   value={city}
                   onChange={setCity}
@@ -593,9 +595,9 @@ export default function EditEventWizardPage() {
             <div className="flex flex-col gap-5">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-black text-white font-syne uppercase tracking-tight flex items-center gap-2">
-                  <Ticket className="h-5 w-5 text-[#E8441A]" />Ticket Tiers
+                  <Ticket className="h-5 w-5 text-[#d7ef00]" />Ticket Tiers
                 </h2>
-                <button onClick={handleAddTier} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-[#E8441A] hover:text-[#E8441A] transition-all text-[10px] font-black uppercase tracking-widest">
+                <button onClick={handleAddTier} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-[#d7ef00] hover:text-[#d7ef00] transition-all text-[10px] font-black uppercase tracking-widest">
                   <Plus className="h-3.5 w-3.5" />Add Tier
                 </button>
               </div>
@@ -604,7 +606,7 @@ export default function EditEventWizardPage() {
                   <div key={idx} className="p-5 border border-zinc-900 rounded-2xl bg-zinc-950/40 flex flex-col gap-4 relative">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black text-[#E8441A] uppercase tracking-widest">Tier #{idx + 1}</span>
+                        <span className="text-[10px] font-black text-[#d7ef00] uppercase tracking-widest">Tier #{idx + 1}</span>
                         {(tier.sold || 0) > 0 && (
                           <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                             {tier.sold} sold
@@ -626,14 +628,14 @@ export default function EditEventWizardPage() {
                         <button 
                           type="button"
                           onClick={() => handleTierChange(idx, 'type', 'free')}
-                          className={`flex-1 sm:flex-none sm:px-6 px-4 py-2 sm:py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${tier.type === 'free' ? 'bg-[#E8441A] text-white shadow-md' : 'text-zinc-500 hover:text-zinc-300'}`}
+                          className={`flex-1 sm:flex-none sm:px-6 px-4 py-2 sm:py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${tier.type === 'free' ? 'bg-[#d7ef00] text-[#23251d] shadow-md' : 'text-zinc-500 hover:text-zinc-300'}`}
                         >
                           Free
                         </button>
                         <button 
                           type="button"
                           onClick={() => handleTierChange(idx, 'type', 'paid')}
-                          className={`flex-1 sm:flex-none sm:px-6 px-4 py-2 sm:py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${tier.type === 'paid' ? 'bg-[#E8441A] text-white shadow-md' : 'text-zinc-500 hover:text-zinc-300'}`}
+                          className={`flex-1 sm:flex-none sm:px-6 px-4 py-2 sm:py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all ${tier.type === 'paid' ? 'bg-[#d7ef00] text-[#23251d] shadow-md' : 'text-zinc-500 hover:text-zinc-300'}`}
                         >
                           Paid
                         </button>
@@ -690,7 +692,7 @@ export default function EditEventWizardPage() {
                   {tiers.map((t, i) => (
                     <div key={i} className="flex justify-between items-center p-3 rounded-xl border border-zinc-900 bg-zinc-950">
                       <span className="text-xs font-bold text-zinc-200 uppercase">{t.name} × {t.quantity}</span>
-                      <span className="text-sm font-black text-[#E8441A]">{t.type === 'free' ? 'FREE' : formatNaira(parseFloat(t.price || '0') * 100)}</span>
+                      <span className="text-sm font-black text-[#d7ef00]">{t.type === 'free' ? 'FREE' : formatNaira(parseFloat(t.price || '0') * 100)}</span>
                     </div>
                   ))}
                 </div>
@@ -720,7 +722,7 @@ export default function EditEventWizardPage() {
               </button>
             </div>
             {step < 4 ? (
-              <button onClick={handleNext} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#E8441A] hover:brightness-110 text-white text-xs font-black uppercase tracking-widest transition-all shadow-md shadow-[#E8441A]/20">
+              <button onClick={handleNext} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#d7ef00] hover:opacity-90 text-[#23251d] text-xs font-black uppercase tracking-widest transition-all shadow-md shadow-[#d7ef00]/20">
                 Next<ArrowRight className="h-4 w-4" />
               </button>
             ) : (

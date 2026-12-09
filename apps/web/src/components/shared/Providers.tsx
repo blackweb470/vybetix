@@ -38,9 +38,15 @@ function NetworkStatusBanner() {
     window.addEventListener('online', updateStatus);
     window.addEventListener('offline', updateStatus);
 
-    // Register Service Worker so /scan/* and /tickets reload cleanly even with zero signal
+    // Register Service Worker only in production so localhost dev never serves stale cached UI
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (process.env.NODE_ENV === 'production') {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      } else {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((r) => r.unregister());
+        }).catch(() => {});
+      }
     }
 
     return () => {

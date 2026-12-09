@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Syne, Outfit, DM_Sans, Barlow_Condensed } from 'next/font/google';
+import { Syne, Outfit, DM_Sans, Barlow_Condensed, Arimo, Instrument_Serif, Space_Mono } from 'next/font/google';
 import './globals.css';
 import Providers from '../components/shared/Providers';
 import Navbar from '../components/shared/Navbar';
@@ -34,6 +34,29 @@ const barlowCondensedFont = Barlow_Condensed({
   weight: ['700', '800', '900'],
   display: 'swap',
   variable: '--font-barlow-condensed'
+});
+
+// New Vybetix editorial brand fonts (Arimo + Instrument Serif italic + Space Mono)
+const arimoFont = Arimo({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+  variable: '--font-arimo'
+});
+
+const instrumentSerifFont = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['italic'],
+  display: 'swap',
+  variable: '--font-instrument-serif'
+});
+
+const spaceMonoFont = Space_Mono({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+  variable: '--font-space-mono'
 });
 
 export const metadata: Metadata = {
@@ -103,7 +126,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark scroll-smooth">
       <body
-        className={`${syneFont.variable} ${outfitFont.variable} ${dmSansFont.variable} ${barlowCondensedFont.variable} font-outfit antialiased bg-[#0D0D0D] text-zinc-100 min-h-screen flex flex-col`}
+        className={`${syneFont.variable} ${outfitFont.variable} ${dmSansFont.variable} ${barlowCondensedFont.variable} ${arimoFont.variable} ${instrumentSerifFont.variable} ${spaceMonoFont.variable} font-outfit antialiased bg-[#0D0D0D] text-zinc-100 min-h-screen flex flex-col`}
         suppressHydrationWarning={true}
       >
         <Providers>

@@ -6,217 +6,256 @@ import React, { useState, useMemo } from 'react';
 import { useMyTickets } from '../../../hooks/useTickets';
 import { useAuth } from '../../../hooks/useAuth';
 import TicketCard from '../../../components/tickets/TicketCard';
+import { downloadTicketPassPng } from '../../../lib/downloadTicket';
 import Link from 'next/link';
-import { Ticket, Disc, Compass, Sparkles, QrCode, ShieldCheck, ArrowUpRight, Flame, Smile } from 'lucide-react';
+import {
+  Ticket,
+  Disc,
+  Compass,
+  User,
+  Search,
+  Download,
+} from 'lucide-react';
 
 export default function BuyerTicketsPage() {
   const { user } = useAuth();
-  const { data: tickets, isLoading, error } = useMyTickets();
-  const [filter, setFilter] = useState<'all' | 'active' | 'used' | 'ended'>('active');
+  const { data: tickets, isLoading, error, refetch } = useMyTickets();
+  const [filter, setFilter] = useState<'active' | 'used' | 'ended' | 'all'>('active');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [savingAll, setSavingAll] = useState(false);
+
+  const isTicketEnded = (ticket: any) => {
+    const event = ticket.ticket_tiers?.events;
+    if (!event) return false;
+    return Boolean(event.is_ended || (event.end_date && new Date(event.end_date) < new Date()));
+  };
+
+  const activeCount = useMemo(
+    () => (tickets || []).filter((t) => t.status === 'active' && !isTicketEnded(t)).length,
+    [tickets]
+  );
+  const usedCount = useMemo(() => (tickets || []).filter((t) => t.status === 'used').length, [tickets]);
+  const totalCount = tickets?.length || 0;
 
   const filteredTickets = useMemo(() => {
     if (!tickets) return [];
     return tickets.filter((ticket) => {
-      const event = ticket.ticket_tiers?.events;
-      let isEnded = false;
-      if (event) {
-        // @ts-ignore
-        isEnded = event.is_ended || (event.end_date && new Date(event.end_date) < new Date());
+      const ended = isTicketEnded(ticket);
+      if (filter === 'active' && !(ticket.status === 'active' && !ended)) return false;
+      if (filter === 'used' && ticket.status !== 'used') return false;
+      if (filter === 'ended' && !ended) return false;
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const title = (ticket.ticket_tiers?.events?.title || '').toLowerCase();
+        const venue = (ticket.ticket_tiers?.events?.venue || '').toLowerCase();
+        const holder = (ticket.holder_name || '').toLowerCase();
+        if (!title.includes(q) && !venue.includes(q) && !holder.includes(q)) return false;
       }
-
-      if (filter === 'active') return ticket.status === 'active' && !isEnded;
-      if (filter === 'used') return ticket.status === 'used';
-      if (filter === 'ended') return isEnded;
-      return true; // 'all'
+      return true;
     });
-  }, [tickets, filter]);
+  }, [tickets, filter, searchQuery]);
 
-  const activeCount = useMemo(() => {
-    if (!tickets) return 0;
-    return tickets.filter(t => t.status === 'active').length;
-  }, [tickets]);
+  const handleSaveAll = async () => {
+    if (savingAll || filteredTickets.length === 0) return;
+    setSavingAll(true);
+    try {
+      for (const ticket of filteredTickets) {
+        const cardEl = document.querySelector(`[data-ticket-card-id="${ticket.id}"]`);
+        const svgEl = cardEl?.querySelector('svg') as SVGSVGElement | null;
+        await downloadTicketPassPng(ticket, svgEl);
+        await new Promise((r) => setTimeout(r, 220));
+      }
+    } finally {
+      setSavingAll(false);
+    }
+  };
+
+  const monoStyle = { fontFamily: "var(--font-space-mono), 'Space Mono', monospace" };
 
   return (
-    <div className="w-full min-h-screen bg-[#161713] text-[#f4f1e9] font-['DM_Sans',sans-serif] selection:bg-[#ff5a24] selection:text-[#161713]">
-
-      {/* TOP MARQUEE TICKER */}
-      <div className="bg-[#ff5a24] text-[#161713] py-2 overflow-hidden border-b-2 border-[#161713]">
-        <div className="flex justify-around gap-8 whitespace-nowrap text-xs font-black uppercase tracking-wider font-['DM_Sans',sans-serif] animate-marquee">
-          <span>YOUR TICKET VAULT <i>✳</i></span>
-          <span>PERMANENT ENTRY PASSES <i>✳</i></span>
-          <span>NO APPS NEEDED <i>✳</i></span>
-          <span>FLASH QR AT THE GATE <i>✳</i></span>
-          <span>PRINT OR SAVE ANYTIME <i>✳</i></span>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-
-        {/* VAULT HERO HEADER */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-6 pb-10 border-b border-[#393a32]">
-          <div className="max-w-2xl">
-            <div className="vyb-eyebrow text-[#a7a89e] mb-3">
-              <span className="vyb-dot" />
-              <span>OFFICIAL BUYER PASSES ✳ {user?.full_name ? `HEY, ${user.full_name.toUpperCase()}` : 'WELCOME'}</span>
-            </div>
-
-            <h1 className="font-['Barlow_Condensed',Impact,sans-serif] font-black uppercase text-5xl sm:text-7xl lg:text-8xl leading-[0.92] tracking-tight text-[#f4f1e9]">
-              READY FOR <span className="text-[#ff5a24]">THE NIGHT.</span>
+    <div
+      className="w-full min-h-screen bg-[#f5f0e6] text-[#23251d] pb-24 lg:pb-12"
+      style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
+    >
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-8 pt-7 sm:pt-10 space-y-6">
+        {/* Minimalist Wallet Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#24261e]/15">
+          <div>
+            <span className="text-[10px] uppercase tracking-wider text-[#59594e] block" style={monoStyle}>
+              PASS WALLET · OFFLINE READY
+            </span>
+            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-[#23251d] mt-1">
+              {user?.full_name ? `${user.full_name.split(' ')[0]}’s Passes` : 'My Passes'}
             </h1>
-
-            <p className="text-sm sm:text-base text-[#a7a89e] mt-4 max-w-lg leading-relaxed">
-              Every ticket is permanently attached to your pass. Flash your high-contrast QR code at the gate, take a screenshot, or print out your pass.
-            </p>
           </div>
 
-          {/* Quick Action Pill */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2" style={monoStyle}>
+            {filteredTickets.length > 0 && (
+              <button
+                type="button"
+                onClick={handleSaveAll}
+                disabled={savingAll}
+                className="flex-1 sm:flex-none h-10 px-4 rounded-full border border-[#24261e]/25 bg-[#fff9ed] hover:bg-[#d7ef00] hover:border-[#23251d] text-[#23251d] text-[11px] uppercase flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+              >
+                {savingAll ? <Disc className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                <span>Save All ({filteredTickets.length})</span>
+              </button>
+            )}
             <Link
               href="/events"
-              className="vyb-btn rounded-xl !py-3.5 !px-6 !text-xs !gap-3 shadow-[4px_4px_0px_#f4f1e9]"
+              className="flex-1 sm:flex-none h-10 px-4 rounded-full bg-[#20211f] text-[#d9ed00] hover:text-[#fff9ed] text-[11px] uppercase flex items-center justify-center transition-colors"
             >
-              FIND MORE EVENTS <span className="vyb-arrow">↗</span>
+              Find Events ↗
             </Link>
           </div>
         </div>
 
-        {/* 3 HIGHLIGHT STICKER CARDS (Inspired by m*ticket & Gen Z visuals) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-10">
-          <div className="bg-[#20211a] border border-[#393a32] rounded-2xl p-4 flex items-start gap-3.5 hover:border-[#ff5a24] transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-[#ff5a24] text-[#161713] flex items-center justify-center font-black shrink-0 text-sm shadow-[2px_2px_0px_#161713]">
-              01
+        {/* Compact 3-Column Summary Strip (Mobile Friendly) */}
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          {[
+            { label: 'Upcoming', value: activeCount, highlight: true },
+            { label: 'Used', value: usedCount, highlight: false },
+            { label: 'Total', value: totalCount, highlight: false },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className={`rounded-2xl p-3.5 sm:p-5 border ${
+                stat.highlight
+                  ? 'bg-[#d7ef00] border-[#23251d]/15 text-[#23251d]'
+                  : 'bg-[#fff9ed] border-[#24261e]/15 text-[#23251d]'
+              }`}
+            >
+              <span className="text-[10px] uppercase opacity-75 block" style={monoStyle}>
+                {stat.label}
+              </span>
+              <p className="text-2xl sm:text-3xl font-bold mt-0.5">{stat.value}</p>
             </div>
-            <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#f4f1e9]">Permanent QR Passes</h4>
-              <p className="text-[11px] text-[#a7a89e] mt-0.5 leading-snug">Static gate QR codes that never expire or lock you out of your device.</p>
-            </div>
-          </div>
-
-          <div className="bg-[#20211a] border border-[#393a32] rounded-2xl p-4 flex items-start gap-3.5 hover:border-[#c4db59] transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-[#c4db59] text-[#161713] flex items-center justify-center font-black shrink-0 text-sm shadow-[2px_2px_0px_#161713]">
-              02
-            </div>
-            <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#f4f1e9]">Instant Gate Check-in</h4>
-              <p className="text-[11px] text-[#a7a89e] mt-0.5 leading-snug">Present the QR on your phone screen or paper ticket to gate staff.</p>
-            </div>
-          </div>
-
-          <div className="bg-[#20211a] border border-[#393a32] rounded-2xl p-4 flex items-start gap-3.5 hover:border-[#f7a6c5] transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-[#f7a6c5] text-[#161713] flex items-center justify-center font-black shrink-0 text-sm shadow-[2px_2px_0px_#161713]">
-              03
-            </div>
-            <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#f4f1e9]">Print & Save Friendly</h4>
-              <p className="text-[11px] text-[#a7a89e] mt-0.5 leading-snug">Download the pass image or print a physical stub for safekeeping.</p>
-            </div>
-          </div>
+          ))}
         </div>
 
-        {/* FILTER CAPSULES (Styled like m*ticket filters) */}
-        {!isLoading && !error && tickets && tickets.length > 0 && (
-          <div className="flex items-center gap-2.5 mb-8 overflow-x-auto pb-2 scrollbar-hide">
-            {[
-              { id: 'active', label: `Active Passes (${activeCount})` },
-              { id: 'used', label: 'Used / Scanned' },
-              { id: 'ended', label: 'Past Events' },
-              { id: 'all', label: `All Tickets (${tickets.length})` },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setFilter(tab.id as any)}
-                className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap border ${filter === tab.id
-                    ? 'bg-[#f4f1e9] text-[#161713] border-[#f4f1e9] shadow-[3px_3px_0px_#ff5a24]'
-                    : 'bg-[#20211a] border-[#393a32] text-[#a7a89e] hover:text-[#f4f1e9] hover:border-[#5a5b50]'
+        {/* Filter Pills & Search */}
+        {!isLoading && !error && totalCount > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1" style={monoStyle}>
+              {[
+                { id: 'active', label: `Upcoming (${activeCount})` },
+                { id: 'used', label: 'Used' },
+                { id: 'ended', label: 'Past' },
+                { id: 'all', label: 'All' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id as any)}
+                  className={`px-3.5 py-2 rounded-full text-[11px] uppercase whitespace-nowrap transition-colors border ${
+                    filter === tab.id
+                      ? 'bg-[#20211f] text-[#d9ed00] border-[#20211f]'
+                      : 'bg-[#fff9ed] text-[#23251d] border-[#24261e]/15'
                   }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-60">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#59594e]" />
+              <input
+                type="search"
+                placeholder="Search passes..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-10 pl-9 pr-4 rounded-full border border-[#24261e]/20 bg-[#fff9ed] text-sm text-[#23251d] placeholder-[#59594e] focus:border-[#23251d] focus:outline-none"
+              />
+            </div>
           </div>
         )}
 
-        {/* TICKETS GRID */}
+        {/* Tickets Grid */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-28 gap-4">
-            <Disc className="h-10 w-10 text-[#ff5a24] animate-spin" />
-            <span className="text-xs font-black uppercase tracking-widest text-[#a7a89e]">
-              Unlocking your ticket stubs...
+          <div className="py-20 flex flex-col items-center gap-3">
+            <Disc className="h-7 w-7 text-[#23251d] animate-spin" />
+            <span className="text-[11px] uppercase text-[#59594e]" style={monoStyle}>
+              Loading passes...
             </span>
           </div>
         ) : error ? (
-          <div className="text-center py-20 border-2 border-dashed border-[#393a32] rounded-3xl bg-[#20211a]/50">
-            <p className="text-sm font-bold text-[#ff5a24] uppercase tracking-wide">
-              Failed to load passes. Please refresh the page.
+          <div className="py-14 text-center rounded-2xl bg-[#fff9ed] border border-[#24261e]/15">
+            <p className="text-xs uppercase text-red-600 mb-3" style={monoStyle}>
+              Could not load passes.
             </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="px-5 py-2.5 rounded-full bg-[#20211f] text-[#d9ed00] text-xs uppercase"
+              style={monoStyle}
+            >
+              Retry
+            </button>
           </div>
-        ) : filteredTickets && filteredTickets.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
+        ) : filteredTickets.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-start">
             {filteredTickets.map((ticket) => (
               <TicketCard key={ticket.id} ticket={ticket} />
             ))}
-
-            {/* m*ticket Companion Promo Card */}
-            <div className="bg-[#c4db59] text-[#161713] rounded-2xl border-2 border-[#161713] shadow-[6px_6px_0px_#161713] p-6 flex flex-col justify-between min-h-[380px]">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-[#161713] text-[#c4db59]">
-                    PROMO ✳ VYBETIX
-                  </span>
-                  <Smile className="h-6 w-6 text-[#161713]" />
-                </div>
-
-                <h3 className="font-['Barlow_Condensed',Impact,sans-serif] font-black uppercase text-3xl sm:text-4xl leading-[0.92] tracking-tight text-[#161713]">
-                  STILL WASTING TIME LOOKING FOR TICKETS?
-                </h3>
-
-                <p className="text-xs text-[#2b2f15] mt-3 leading-relaxed font-medium">
-                  Simply relax and bring your friends. We’ll hold the door, handle entry, and keep your memories in your pocket.
-                </p>
-              </div>
-
-              <div className="pt-6 border-t-2 border-[#161713]/20">
-                <Link
-                  href="/events"
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#161713] text-[#f4f1e9] text-xs font-black uppercase tracking-wider hover:bg-[#25261f] transition-all shadow-[2px_2px_0px_#161713]"
-                >
-                  DISCOVER NEW VYBES ↗
-                </Link>
-              </div>
-            </div>
           </div>
-        ) : tickets && tickets.length > 0 ? (
-          <div className="w-full text-center py-20 border-2 border-dashed border-[#393a32] rounded-3xl bg-[#20211a]/40">
-            <p className="text-sm font-bold text-[#a7a89e] uppercase tracking-wide">
-              No tickets found in this tab.
+        ) : totalCount > 0 ? (
+          <div className="py-14 text-center rounded-2xl bg-[#fff9ed] border border-[#24261e]/15">
+            <p className="text-xs uppercase text-[#59594e]" style={monoStyle}>
+              No passes in this filter.
             </p>
           </div>
         ) : (
-          /* EMPTY STATE WITH TICKET MOCKUP */
-          <div className="w-full text-center py-20 border-2 border-dashed border-[#393a32] rounded-3xl bg-[#20211a]/30 flex flex-col items-center gap-6 p-6">
-            <div className="w-20 h-20 rounded-2xl bg-[#ff5a24] text-[#161713] border-2 border-[#161713] shadow-[4px_4px_0px_#161713] flex items-center justify-center">
-              <Ticket className="h-10 w-10 text-[#161713]" />
+          <div className="py-16 text-center rounded-2xl bg-[#fff9ed] border border-[#24261e]/15 flex flex-col items-center gap-4 px-5">
+            <div className="w-14 h-14 rounded-full bg-[#d7ef00] text-[#23251d] flex items-center justify-center">
+              <Ticket className="h-7 w-7" />
             </div>
-
-            <div className="flex flex-col gap-2 max-w-md">
-              <h3 className="font-['Barlow_Condensed',Impact,sans-serif] font-black uppercase text-4xl text-[#f4f1e9] tracking-tight">
-                NO TICKETS IN YOUR VAULT YET.
-              </h3>
-              <p className="text-xs text-[#a7a89e] leading-relaxed">
-                Outside is calling. Pick up. Explore live concerts, campus parties, festivals, and university shows near you.
+            <div>
+              <h2 className="text-xl font-bold text-[#23251d]">No tickets yet</h2>
+              <p className="text-sm text-[#59594e] mt-1">
+                Book an event and your QR passes will appear here automatically.
               </p>
             </div>
-
             <Link
               href="/events"
-              className="vyb-btn rounded-xl !py-3.5 !px-8 !text-xs !gap-3 shadow-[4px_4px_0px_#f4f1e9]"
+              className="px-6 py-3 rounded-full bg-[#20211f] text-[#d9ed00] text-xs uppercase"
+              style={monoStyle}
             >
-              EXPLORE SHOWS NOW <span className="vyb-arrow">↗</span>
+              Explore Events ↗
             </Link>
           </div>
         )}
-
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Buyer mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#fff9ed]/95 backdrop-blur-md border-t border-[#24261e]/15 px-4 py-2 grid grid-cols-3 gap-1"
+        style={monoStyle}
+      >
+        <Link
+          href="/tickets"
+          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl bg-[#d7ef00] text-[#23251d] text-[10px] uppercase font-bold"
+        >
+          <Ticket className="h-4 w-4" />
+          <span>Passes</span>
+        </Link>
+        <Link
+          href="/events"
+          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#59594e] hover:text-[#23251d] text-[10px] uppercase"
+        >
+          <Compass className="h-4 w-4" />
+          <span>Explore</span>
+        </Link>
+        <Link
+          href="/profile"
+          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#59594e] hover:text-[#23251d] text-[10px] uppercase"
+        >
+          <User className="h-4 w-4" />
+          <span>Profile</span>
+        </Link>
+      </nav>
     </div>
   );
 }
