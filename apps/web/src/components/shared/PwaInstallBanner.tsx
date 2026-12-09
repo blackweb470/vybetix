@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { Download, Share, Smartphone, X } from 'lucide-react';
+import { Download, Share, ShieldCheck, Smartphone, WifiOff, X, Zap } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -110,62 +110,121 @@ export default function PwaInstallBanner() {
   };
 
   const monoStyle = { fontFamily: "var(--font-space-mono), 'Space Mono', monospace" };
-  const isLanding = pathname === '/';
 
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className={`fixed z-40 left-3 right-3 lg:left-auto lg:right-5 lg:w-[370px] ${
-        isLanding ? 'bottom-4' : 'bottom-[82px] lg:bottom-5'
-      }`}
+      role="dialog"
+      aria-label="Install Vybetix App"
+      className="fixed inset-x-0 bottom-0 sm:inset-x-auto sm:right-5 sm:bottom-5 z-[90] sm:w-[390px] pointer-events-none"
       style={{ fontFamily: "var(--font-arimo), 'Arimo', sans-serif" }}
     >
-      <div className="rounded-2xl bg-[#1b1a1a]/95 backdrop-blur-md text-[#f4f0e5] border border-[#d7ef00]/30 shadow-2xl p-3.5 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-[#d7ef00] text-[#23251d] flex items-center justify-center shrink-0">
-          <Smartphone className="h-5 w-5" />
+      <div className="pointer-events-auto rounded-t-[24px] sm:rounded-[20px] bg-[#fff9ed] text-[#23251d] border border-[#23251d]/15 shadow-[0_-12px_40px_rgba(24,25,21,0.22)] sm:shadow-2xl overflow-hidden pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0">
+        {/* Mobile Sheet Handle */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
+          <div className="w-10 h-1 rounded-full bg-[#23251d]/20" />
         </div>
 
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-[#f4f0e5]" style={monoStyle}>
-            Install Vybetix App
-          </p>
+        {/* Header */}
+        <div className="px-5 pt-3 sm:pt-5 pb-4 flex items-start justify-between gap-3 border-b border-[#23251d]/10">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-[#23251d] text-[#d7ef00] flex items-center justify-center shrink-0">
+              <Smartphone className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <span
+                className="inline-block px-2 py-0.5 rounded-full bg-[#d7ef00] text-[#23251d] text-[9px] font-bold uppercase tracking-wider"
+                style={monoStyle}
+              >
+                VYBETIX APP
+              </span>
+              <h3 className="text-base sm:text-lg font-bold uppercase tracking-tight text-[#23251d] mt-1 leading-tight">
+                INSTALL ON YOUR PHONE
+              </h3>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Dismiss install sheet"
+            className="w-8 h-8 rounded-full border border-[#23251d]/20 flex items-center justify-center text-[#23251d] hover:bg-[#23251d] hover:text-[#d7ef00] transition-colors shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="px-5 py-4 space-y-4">
+          <div className="grid grid-cols-3 gap-2" style={monoStyle}>
+            <div className="rounded-xl bg-[#f5f0e6] border border-[#23251d]/10 px-2.5 py-2 text-center">
+              <WifiOff className="h-3.5 w-3.5 mx-auto text-[#1d3013]" />
+              <span className="text-[9px] uppercase text-[#23251d] block mt-1">Offline QR</span>
+            </div>
+            <div className="rounded-xl bg-[#f5f0e6] border border-[#23251d]/10 px-2.5 py-2 text-center">
+              <Zap className="h-3.5 w-3.5 mx-auto text-[#1d3013]" />
+              <span className="text-[9px] uppercase text-[#23251d] block mt-1">1-Tap Open</span>
+            </div>
+            <div className="rounded-xl bg-[#f5f0e6] border border-[#23251d]/10 px-2.5 py-2 text-center">
+              <ShieldCheck className="h-3.5 w-3.5 mx-auto text-[#1d3013]" />
+              <span className="text-[9px] uppercase text-[#23251d] block mt-1">Gate Ready</span>
+            </div>
+          </div>
+
           {isIosSafari ? (
-            <p className="text-[11px] text-[#f4f0e5]/75 leading-snug mt-0.5 flex items-center gap-1 flex-wrap">
-              <span>Tap</span>
-              <Share className="h-3 w-3 inline text-[#d7ef00]" />
-              <span>Share →</span>
-              <strong className="text-[#d7ef00]">Add to Home Screen</strong>
-              <span>for offline passes.</span>
-            </p>
+            <div className="rounded-xl bg-[#f5f0e6] border border-[#23251d]/12 p-3.5 space-y-1.5">
+              <p className="text-[11px] uppercase text-[#1d3013] font-bold" style={monoStyle}>
+                HOW TO INSTALL ON IPHONE
+              </p>
+              <p className="text-xs text-[#23251d] leading-relaxed flex items-center gap-1 flex-wrap">
+                <span>1. Tap</span>
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#fff9ed] border border-[#23251d]/15 font-semibold">
+                  <Share className="h-3 w-3 text-[#1d3013]" /> Share
+                </span>
+                <span>in Safari, then choose</span>
+                <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+              </p>
+            </div>
           ) : (
-            <p className="text-[11px] text-[#f4f0e5]/75 leading-snug mt-0.5">
-              Instant offline QR passes & faster checkout.
+            <p className="text-xs text-[#59594e] leading-relaxed">
+              Add Vybetix to your home screen for instant access to your saved QR passes even with zero mobile signal at the venue.
             </p>
           )}
         </div>
 
-        {!isIosSafari && deferredPrompt && (
-          <button
-            type="button"
-            onClick={handleInstall}
-            disabled={isInstalling}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-[#d7ef00] text-[#23251d] text-[11px] font-bold uppercase hover:bg-[#e7fb36] transition-colors disabled:opacity-60"
-            style={monoStyle}
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>{isInstalling ? '...' : 'Install'}</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={handleDismiss}
-          aria-label="Dismiss install alert"
-          className="shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[#f4f0e5]/55 hover:text-[#f4f0e5] hover:bg-white/10 transition-colors"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        {/* Footer Actions */}
+        <div className="px-5 py-3.5 bg-[#f5f0e6] border-t border-[#23251d]/10 flex items-center gap-2.5">
+          {!isIosSafari && deferredPrompt ? (
+            <>
+              <button
+                type="button"
+                onClick={handleInstall}
+                disabled={isInstalling}
+                className="flex-1 h-11 rounded-full bg-[#23251d] text-[#d7ef00] hover:text-[#fff9ed] text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+                style={monoStyle}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isInstalling ? 'INSTALLING...' : 'INSTALL APP'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleDismiss}
+                className="px-4 h-11 rounded-full border border-[#23251d]/25 text-[11px] uppercase text-[#23251d] hover:bg-[#23251d]/10 transition-colors"
+                style={monoStyle}
+              >
+                Later
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="w-full h-11 rounded-full bg-[#23251d] text-[#d7ef00] hover:text-[#fff9ed] text-xs uppercase tracking-wider transition-colors"
+              style={monoStyle}
+            >
+              GOT IT
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
