@@ -227,35 +227,6 @@ export default function BuyerTicketsPage() {
           </div>
         )}
       </div>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Buyer mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#fff9ed]/95 backdrop-blur-md border-t border-[#24261e]/15 px-4 py-2 grid grid-cols-3 gap-1"
-        style={monoStyle}
-      >
-        <Link
-          href="/tickets"
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl bg-[#d7ef00] text-[#23251d] text-[10px] uppercase font-bold"
-        >
-          <Ticket className="h-4 w-4" />
-          <span>Passes</span>
-        </Link>
-        <Link
-          href="/events"
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#59594e] hover:text-[#23251d] text-[10px] uppercase"
-        >
-          <Compass className="h-4 w-4" />
-          <span>Explore</span>
-        </Link>
-        <Link
-          href="/profile"
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#59594e] hover:text-[#23251d] text-[10px] uppercase"
-        >
-          <User className="h-4 w-4" />
-          <span>Profile</span>
-        </Link>
-      </nav>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import './globals.css';
 import Providers from '../components/shared/Providers';
 import Navbar from '../components/shared/Navbar';
 import Footer from '../components/shared/Footer';
+import MobileBottomNav from '../components/shared/MobileBottomNav';
 
 // Load Syne for high-fidelity headlines
 const syneFont = Syne({
@@ -136,6 +137,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <MobileBottomNav />
         </Providers>
       </body>
     </html>

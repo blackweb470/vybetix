@@ -405,42 +405,6 @@ export default function OrganizerDashboardPage() {
           </div>
         </main>
       </div>
-
-      {/* Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Organizer mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#1b1a1a]/95 backdrop-blur-md border-t border-white/10 px-3 py-2 grid grid-cols-4 gap-1"
-        style={monoStyle}
-      >
-        <Link
-          href="/dashboard"
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl bg-[#d7ef00] text-[#23251d] text-[10px] uppercase font-bold"
-        >
-          <LayoutDashboard className="h-4 w-4" />
-          <span>Overview</span>
-        </Link>
-        <Link
-          href="/dashboard/tickets"
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#f4f0e5]/75 text-[10px] uppercase"
-        >
-          <Ticket className="h-4 w-4" />
-          <span>Sales</span>
-        </Link>
-        <Link
-          href="/scan"
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#f4f0e5]/75 text-[10px] uppercase"
-        >
-          <QrCode className="h-4 w-4" />
-          <span>Scan</span>
-        </Link>
-        <Link
-          href="/events/create"
-          className="flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl text-[#d7ef00] text-[10px] uppercase"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Create</span>
-        </Link>
-      </nav>
     </div>
   );
 }
